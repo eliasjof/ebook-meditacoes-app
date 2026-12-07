@@ -45,7 +45,10 @@ import {
 import { formatLongDate, formatShortDate } from "../utils/date";
 import { showToast } from "../composables/useToast";
 import { useSpeech } from "../composables/useSpeech";
+import { useI18n } from "../composables/useI18n";
 import type { BadgeDefinition, Meditation } from "../types";
+
+const { tComputed, t } = useI18n();
 
 const route = useRoute();
 const router = useRouter();
@@ -144,7 +147,7 @@ function toggleBookmarkState() {
   if (!entry.value) return;
   const added = toggleBookmark(entry.value.id);
   showToast(
-    added ? "Meditação guardada nos favoritos." : "Removida dos favoritos.",
+    added ? t("meditation.saved_toast") : t("meditation.removed_toast"),
     "success"
   );
 }
@@ -161,7 +164,7 @@ async function shareMeditation() {
       await navigator.share(data);
     } else {
       await navigator.clipboard.writeText(data.url);
-      showToast("Link copiado.", "success");
+      showToast(t("meditation.link_copied"), "success");
     }
   } catch {
     // Sharing was cancelled. Nothing to do.
@@ -172,7 +175,7 @@ function listen() {
   if (!entry.value) return;
   if (!speechSupported) {
     showToast(
-      "A leitura em voz alta não está disponível neste navegador.",
+      t("meditation.speech_unavailable"),
       "error"
     );
     return;
@@ -193,7 +196,7 @@ function handleSpeechFinish() {
   if (state.settings.autoCompleteListen && !hasListened(entry.value.id)) {
     complete("listen");
   } else {
-    showToast("Áudio concluído.", "success");
+    showToast(t("meditation.audio_done"), "success");
   }
 }
 
@@ -212,7 +215,7 @@ function complete(mode: "read" | "listen") {
 function undoCompletion() {
   if (!entry.value) return;
   unmarkComplete(entry.value.id);
-  showToast("Progresso deste encontro removido.");
+  showToast(t("meditation.progress_removed"));
 }
 
 function closeCelebration() {
@@ -231,7 +234,7 @@ function goToProgress() {
 
 function enableFreeMode() {
   updateSettings({ freeMode: true });
-  showToast("Modo livre ativado. Todos os encontros estão abertos.", "success");
+  showToast(t("meditation.free_enabled"), "success");
 }
 
 function adjustFont(direction: 1 | -1) {
@@ -270,22 +273,22 @@ onBeforeUnmount(() => {
 
 <template>
   <main v-if="!entry" class="page not-found">
-    <button type="button" class="icon-btn" aria-label="Voltar" @click="goBack">
+    <button type="button" class="icon-btn" :aria-label="t('common.back')" @click="goBack">
       <ArrowLeft :size="19" />
     </button>
     <div class="empty">
-      <strong>Encontro não encontrado</strong>
-      <p>Volte ao caminho e escolha uma meditação.</p>
-      <RouterLink to="/caminho" class="btn btn--primary">Ir para o caminho</RouterLink>
+      <strong>{{ tComputed("meditation.not_found") }}</strong>
+      <p>{{ tComputed("meditation.not_found_text") }}</p>
+      <RouterLink to="/caminho" class="btn btn--primary">{{ tComputed("meditation.go_to_path") }}</RouterLink>
     </div>
   </main>
 
   <main v-else-if="locked" class="locked-page">
     <header class="locked-top">
-      <button type="button" class="icon-btn" aria-label="Voltar" @click="goBack">
+      <button type="button" class="icon-btn" :aria-label="t('common.back')" @click="goBack">
         <ArrowLeft :size="19" />
       </button>
-      <span class="locked-top__label">Encontro futuro</span>
+      <span class="locked-top__label">{{ tComputed("meditation.future") }}</span>
     </header>
     <div class="locked-content">
       <div class="locked-art">
@@ -300,21 +303,20 @@ onBeforeUnmount(() => {
       <p class="eyebrow">{{ formatLongDate(entry.date) }}</p>
       <h1 class="display locked-title">{{ entry.title }}</h1>
       <p class="locked-text">
-        Este encontro abre
-        {{ wait === 1 ? "amanhã" : `em ${wait} dias` }}. O Advento é um caminho
-        de espera: cada dia tem a sua graça.
+        <template v-if="wait === 1">{{ t("common.opens_tomorrow") }}</template>
+        <template v-else>{{ t("common.opens_in") }} {{ wait }} {{ t("common.days") }}.</template>
+        {{ t("meditation.wait_text") }}
       </p>
       <div class="locked-actions">
         <button type="button" class="btn btn--primary btn--full" @click="enableFreeMode">
-          <Lock :size="16" /> Ativar modo livre
+          <Lock :size="16" /> {{ tComputed("meditation.enable_free") }}
         </button>
         <button type="button" class="btn btn--outline btn--full" @click="goBack">
-          Voltar ao caminho
+          {{ tComputed("meditation.back_to_path") }}
         </button>
       </div>
       <p class="locked-note">
-        O modo livre permite abrir os encontros antes da data. Você pode
-        desativá-lo no perfil.
+        {{ tComputed("meditation.free_note") }}
       </p>
     </div>
   </main>
@@ -322,7 +324,7 @@ onBeforeUnmount(() => {
   <main v-else class="reading-page" :class="{ 'is-focus': focusMode }">
     <header class="reading-top" :class="{ 'is-solid': isScrolled }">
       <div class="reading-top__bar">
-        <button type="button" class="icon-btn icon-btn--ghost" aria-label="Voltar" @click="goBack">
+        <button type="button" class="icon-btn icon-btn--ghost" :aria-label="t('common.back')" @click="goBack">
           <ArrowLeft :size="20" />
         </button>
         <span class="reading-top__title">{{ entry.title }}</span>
@@ -330,16 +332,16 @@ onBeforeUnmount(() => {
           <button
             type="button"
             class="icon-btn icon-btn--ghost"
-            :aria-label="bookmarked ? 'Remover dos favoritos' : 'Guardar nos favoritos'"
+            :aria-label="bookmarked ? t('meditation.remove_favorite') : t('meditation.save_favorite')"
             :class="{ 'is-active': bookmarked }"
             @click="toggleBookmarkState"
           >
             <Bookmark :size="19" :fill="bookmarked ? 'currentColor' : 'none'" />
           </button>
-          <button type="button" class="icon-btn icon-btn--ghost" aria-label="Compartilhar" @click="shareMeditation">
+          <button type="button" class="icon-btn icon-btn--ghost" :aria-label="t('meditation.share')" @click="shareMeditation">
             <Share2 :size="18" />
           </button>
-          <button type="button" class="icon-btn icon-btn--ghost" aria-label="Ouvir meditação" @click="listen">
+          <button type="button" class="icon-btn icon-btn--ghost" :aria-label="t('meditation.listen_meditation')" @click="listen">
             <Volume2 :size="19" />
           </button>
         </div>
@@ -359,7 +361,7 @@ onBeforeUnmount(() => {
         <div class="reading-hero__chips">
           <span class="chip chip--glass">
             <Sparkles :size="11" />
-            Semana {{ entry.week }}
+            {{ t("journey.week") }} {{ entry.week }}
           </span>
           <span class="chip chip--glass">{{ entry.weekday }}</span>
           <span class="chip chip--glass">{{ formatShortDate(entry.date) }}</span>
@@ -368,13 +370,13 @@ onBeforeUnmount(() => {
         <p class="reading-hero__gospel">{{ entry.gospelRef }}</p>
         <div class="reading-hero__meta">
           <span><Clock :size="13" /> {{ entry.minutes }} min</span>
-          <span><BookOpen :size="13" /> {{ entry.sections.length }} passos</span>
-          <span><Headphones :size="13" /> Áudio</span>
+          <span><BookOpen :size="13" /> {{ entry.sections.length }} {{ t("common.steps") }}</span>
+          <span><Headphones :size="13" /> {{ t("common.audio") }}</span>
         </div>
       </div>
     </header>
 
-    <nav class="section-nav" aria-label="Seções da meditação">
+    <nav class="section-nav" :aria-label="t('meditation.sections_nav')">
       <div class="section-chips">
         <button
           v-for="section in entry.sections"
@@ -389,17 +391,17 @@ onBeforeUnmount(() => {
         </button>
       </div>
       <div class="reading-controls">
-        <button type="button" class="reading-control" aria-label="Diminuir texto" @click="adjustFont(-1)">
+        <button type="button" class="reading-control" :aria-label="t('common.decrease_text')" @click="adjustFont(-1)">
           <Minus :size="15" />
         </button>
-        <button type="button" class="reading-control" aria-label="Aumentar texto" @click="adjustFont(1)">
+        <button type="button" class="reading-control" :aria-label="t('common.increase_text')" @click="adjustFont(1)">
           <Plus :size="15" />
         </button>
         <button
           type="button"
           class="reading-control"
           :class="{ 'is-active': focusMode }"
-          :aria-label="focusMode ? 'Sair do modo foco' : 'Modo foco'"
+          :aria-label="focusMode ? t('common.exit_focus') : t('common.focus_mode')"
           @click="toggleFocus"
         >
           <Focus :size="16" />
@@ -411,15 +413,14 @@ onBeforeUnmount(() => {
       <div class="reading-note">
         <div class="reading-note__icon"><BookOpen :size="18" /></div>
         <div>
-          <p class="reading-note__title">Leia com calma.</p>
+          <p class="reading-note__title">{{ tComputed("meditation.read_slowly_title") }}</p>
           <p>
-            Se uma palavra tocar você, pare e repita. Você pode ouvir o texto
-            original em italiano a qualquer momento.
+            {{ tComputed("meditation.read_slowly_text") }}
           </p>
         </div>
         <button type="button" class="btn btn--sm btn--outline reading-note__btn" @click="listen">
           <Headphones :size="14" />
-          {{ speechActive ? (playing ? "Pausar" : "Continuar") : "Ouvir" }}
+          {{ speechActive ? (playing ? t("common.pause") : t("common.continue")) : t("today.listen") }}
         </button>
       </div>
 
@@ -437,28 +438,27 @@ onBeforeUnmount(() => {
           <BookOpen v-else :size="21" />
         </div>
         <p class="eyebrow">
-          {{ completed ? "Encontro concluído" : "Ao terminar" }}
+          {{ completed ? tComputed("meditation.completed_eyebrow") : tComputed("meditation.ending_eyebrow") }}
         </p>
         <h2 id="completion-title" class="display completion-card__title">
-          {{ completed ? "Guarde este encontro no coração." : "Faça este encontro seu." }}
+          {{ completed ? tComputed("meditation.completed_title") : tComputed("meditation.ending_title") }}
         </h2>
         <p class="completion-card__text">
           <template v-if="completed">
-            Você já rezou esta meditação. Pode voltar sempre que precisar.
+            {{ tComputed("meditation.already_text") }}
           </template>
           <template v-else>
-            Marque o seu progresso ao concluir a leitura ou a escuta. Cada dia
-            conta no seu caminho do Advento.
+            {{ tComputed("meditation.ending_text") }}
           </template>
         </p>
 
         <div class="completion-card__status">
           <span :class="{ 'is-done': readDone }">
-            <BookOpen :size="13" /> Leitura
+            <BookOpen :size="13" /> {{ tComputed("common.reading") }}
             <Check v-if="readDone" :size="12" />
           </span>
           <span :class="{ 'is-done': listenDone }">
-            <Headphones :size="13" /> Escuta
+            <Headphones :size="13" /> {{ tComputed("common.listening") }}
             <Check v-if="listenDone" :size="12" />
           </span>
         </div>
@@ -466,26 +466,26 @@ onBeforeUnmount(() => {
         <div class="completion-card__actions">
           <template v-if="!readDone">
             <button type="button" class="btn btn--primary" @click="complete('read')">
-              <Check :size="16" /> Concluir leitura
+              <Check :size="16" /> {{ tComputed("meditation.complete_read") }}
             </button>
           </template>
           <template v-else-if="!listenDone">
             <button type="button" class="btn btn--primary" @click="listen">
-              <Headphones :size="16" /> Ouvir e concluir
+              <Headphones :size="16" /> {{ tComputed("meditation.listen_complete") }}
             </button>
           </template>
           <template v-else>
             <button type="button" class="btn btn--primary" @click="scrollToTop">
-              <BookOpen :size="16" /> Reler
+              <BookOpen :size="16" /> {{ tComputed("meditation.reread_short") }}
             </button>
             <button type="button" class="btn btn--outline" @click="listen">
-              <Headphones :size="16" /> Ouvir novamente
+              <Headphones :size="16" /> {{ tComputed("meditation.listen_again") }}
             </button>
           </template>
         </div>
 
         <button v-if="completed" type="button" class="completion-card__undo" @click="undoCompletion">
-          Desmarcar este encontro
+          {{ tComputed("meditation.unmark") }}
         </button>
       </section>
 
@@ -496,11 +496,11 @@ onBeforeUnmount(() => {
       >
         <span class="next-reading__icon"><ChevronRight :size="18" /></span>
         <span class="next-reading__body">
-          <span class="eyebrow">Próximo encontro</span>
+          <span class="eyebrow">{{ tComputed("meditation.next") }}</span>
           <strong>{{ nextAvailable.title }}</strong>
           <span>{{ nextAvailable.weekday }}, {{ formatShortDate(nextAvailable.date) }}</span>
         </span>
-        <ProgressRing :progress="0" :size="40" :stroke="3" label="Próximo encontro">
+        <ProgressRing :progress="0" :size="40" :stroke="3" :label="t('meditation.next')">
           <ChevronRight :size="15" />
         </ProgressRing>
       </RouterLink>
@@ -508,8 +508,7 @@ onBeforeUnmount(() => {
       <footer class="reading-footer">
         <LogoMark :size="30" muted />
         <p>
-          Meditação da <strong>Comunidade Missionária de Villaregia</strong>.
-          Texto original em italiano; leitura em voz alta pelo dispositivo.
+          {{ tComputed("meditation.footer") }}
         </p>
       </footer>
     </article>

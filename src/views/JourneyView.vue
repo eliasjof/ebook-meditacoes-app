@@ -19,10 +19,20 @@ import {
   state,
   updateSettings
 } from "../composables/useAppState";
-import { meditationsByWeek } from "../data";
+import { getMeditationsByWeek, getWeeksList } from "../data";
 import { formatShortDate } from "../utils/date";
+import { useI18n } from "../composables/useI18n";
 
-const weeks = computed(() => meditationsByWeek);
+const { tComputed, t } = useI18n();
+
+const weeks = computed(() => {
+  const weekDays = getMeditationsByWeek();
+  const weekInfos = getWeeksList();
+  return weekInfos.map((weekInfo) => {
+    const days = weekDays.find((w) => w.number === weekInfo.number)?.days ?? [];
+    return { ...weekInfo, days };
+  });
+});
 const completedWeeks = computed(
   () => weeks.value.filter((week) => getWeekProgress(week.number).complete).length
 );
@@ -45,30 +55,27 @@ function toggleFreeMode() {
 <template>
   <main class="page journey">
     <header class="page-head">
-      <p class="eyebrow">Advento 2026 · Ano B</p>
-      <h1 class="display page-head__title">O caminho do Advento</h1>
-      <p class="page-head__sub">
-        Do primeiro domingo do Advento à festa da Sagrada Família. Um encontro
-        para cada dia, para caminhar com a Palavra.
-      </p>
+      <p class="eyebrow">{{ tComputed("home.advent_year") }}</p>
+      <h1 class="display page-head__title">{{ tComputed("journey.title") }}</h1>
+      <p class="page-head__sub">{{ tComputed("journey.subtitle") }}</p>
     </header>
 
-    <section class="journey-progress card" aria-label="Progresso geral">
+    <section class="journey-progress card" :aria-label="tComputed('journey.progress_general').value">
       <ProgressRing
         :progress="completionPercent / 100"
         :size="78"
         :stroke="5"
-        label="Progresso do caminho"
+        :label="tComputed('journey.progress_path')"
       >
         <strong>{{ completedCount }}<small>/30</small></strong>
       </ProgressRing>
       <div class="journey-progress__body">
-        <p class="eyebrow">Sua jornada</p>
+        <p class="eyebrow">{{ tComputed("journey.journey") }}</p>
         <strong class="journey-progress__title">
-          {{ completedCount }} de 30 encontros
+          {{ completedCount }} {{ t("common.out_of") }} 30 {{ tComputed("profile.meetings") }}
         </strong>
         <span>
-          {{ completedWeeks }} de 5 semanas concluídas · {{ completionPercent }}%
+          {{ completedWeeks }} {{ t("common.out_of") }} 5 {{ t("journey.week_lower") }} {{ tComputed("journey.weeks_completed") }} · {{ completionPercent }}%
         </span>
         <div class="journey-progress__track">
           <span :style="{ width: `${completionPercent}%` }" />
@@ -88,12 +95,12 @@ function toggleFreeMode() {
         <Lock v-else :size="18" />
       </span>
       <span class="free-mode__body">
-        <strong>Modo livre</strong>
+        <strong>{{ tComputed("profile.free_mode") }}</strong>
         <span v-if="state.settings.freeMode">
-          Todos os encontros estão abertos, inclusive os dias futuros.
+          {{ tComputed("profile.free_mode_on") }}
         </span>
         <span v-else>
-          Os encontros abrem no dia. Ative para ler ou ouvir adiantado.
+          {{ tComputed("profile.free_mode_off") }}
         </span>
       </span>
       <span class="switch" :class="{ 'is-on': state.settings.freeMode }" aria-hidden="true" />
@@ -107,13 +114,9 @@ function toggleFreeMode() {
         loading="lazy"
       />
       <div class="season-card__body">
-        <p class="eyebrow">Tempo de caminho</p>
-        <h2 class="display season-card__title">Vem, Senhor Jesus.</h2>
-        <p>
-          O Advento é tempo de caminho e de encontro. Como Maria se levantou e
-          partiu apressada ao encontro de Isabel, também nós nos dispomos a um
-          peregrinar interior, acompanhados dia após dia pelos Evangelhos.
-        </p>
+        <p class="eyebrow">{{ tComputed("journey.walking_time") }}</p>
+        <h2 class="display season-card__title">{{ tComputed("journey.come_lord") }}</h2>
+        <p>{{ tComputed("journey.walking_text") }}</p>
       </div>
     </section>
 
@@ -131,12 +134,12 @@ function toggleFreeMode() {
             loading="lazy"
           />
           <span v-if="currentWeek === week.number" class="week-head__badge">
-            <Sparkles :size="11" /> Semana atual
+            <Sparkles :size="11" /> {{ tComputed("journey.current_week") }}
           </span>
         </div>
         <div class="week-head__body">
           <p class="eyebrow">
-            {{ week.number === 5 ? "Tempo de Natal" : `Semana ${week.number}` }}
+            {{ week.number === 5 ? tComputed("journey.christmas") : `${tComputed("journey.week")} ${week.number}` }}
           </p>
           <h2 class="display week-head__title">{{ week.title }}</h2>
           <p class="week-head__sub">{{ week.titlePt }}</p>
@@ -149,7 +152,7 @@ function toggleFreeMode() {
           :progress="(getWeekProgress(week.number).percent ?? 0) / 100"
           :size="52"
           :stroke="4"
-          :label="`Progresso da semana ${week.number}`"
+          :label="`${tComputed('journey.week_progress')} ${week.number}`"
         >
           <Check
             v-if="getWeekProgress(week.number).complete"
@@ -175,8 +178,8 @@ function toggleFreeMode() {
     <footer class="journey-footer">
       <LogoMark :size="26" muted />
       <p>
-        {{ state.settings.freeMode ? "Modo livre ativo." : "Um dia de cada vez." }}
-        O conteúdo das meditações é da Comunidade Missionária de Villaregia.
+        {{ state.settings.freeMode ? tComputed("profile.free_mode_active") : tComputed("journey.one_day_at_time") }}
+        {{ tComputed("journey.content_source") }}
       </p>
     </footer>
   </main>

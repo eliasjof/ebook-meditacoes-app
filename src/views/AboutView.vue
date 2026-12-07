@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from "vue";
 import {
   ArrowLeft,
   BookOpen,
@@ -11,30 +12,34 @@ import {
   Trophy
 } from "lucide-vue-next";
 import LogoMark from "../components/LogoMark.vue";
-import { source } from "../data";
+import { getSourceInfo } from "../data";
+import { useI18n } from "../composables/useI18n";
 
-const features = [
+const sourceInfo = computed(() => getSourceInfo());
+const { tComputed, t } = useI18n();
+
+const features = computed(() => [
   {
     icon: BookOpen,
-    title: "30 meditações diárias",
-    text: "Do primeiro domingo do Advento à festa da Sagrada Família, com o texto original do livreto."
+    title: tComputed("about.feature_meditations_title").value,
+    text: tComputed("about.feature_meditations_text").value
   },
   {
     icon: Headphones,
-    title: "Leitura em voz alta",
-    text: "Ouça cada meditação com a voz do seu dispositivo e acompanhe o trecho em destaque."
+    title: tComputed("about.feature_audio_title").value,
+    text: tComputed("about.feature_audio_text").value
   },
   {
     icon: Trophy,
-    title: "Progresso e conquistas",
-    text: "Sequência de dias, coroa do Advento, calendário e medalhas para guardar o caminho."
+    title: tComputed("about.feature_progress_title").value,
+    text: tComputed("about.feature_progress_text").value
   },
   {
     icon: Lock,
-    title: "Privacidade total",
-    text: "Tudo fica salvo apenas neste dispositivo. Sem conta, sem cadastro, sem rastreamento."
+    title: tComputed("about.feature_privacy_title").value,
+    text: tComputed("about.feature_privacy_text").value
   }
-];
+]);
 
 function goBack() {
   if (window.history.length > 1) window.history.back();
@@ -45,42 +50,39 @@ function goBack() {
 <template>
   <main class="page about">
     <header class="about-top">
-      <button type="button" class="icon-btn" aria-label="Voltar" @click="goBack">
+      <button type="button" class="icon-btn" :aria-label="t('common.back')" @click="goBack">
         <ArrowLeft :size="19" />
       </button>
-      <span class="about-top__label">Sobre</span>
+      <span class="about-top__label">{{ tComputed("page.about") }}</span>
     </header>
 
     <header class="about-hero">
       <LogoMark :size="54" />
       <p class="eyebrow">CMV Meditações</p>
-      <h1 class="display about-hero__title">Um pequeno companheiro<br /><em>para o Advento.</em></h1>
-      <p class="about-hero__sub">
-        Um aplicativo de oração feito para acompanhar você dia após dia, com
-        silêncio, Palavra e beleza.
-      </p>
+      <h1 class="display about-hero__title">{{ tComputed("about.hero_title") }}</h1>
+      <p class="about-hero__sub">{{ tComputed("about.hero_subtitle") }}</p>
     </header>
 
     <section class="source-card card" aria-labelledby="source-title">
       <div class="source-card__cover">
-        <img src="/images/cover.webp" alt="Adoração dos Magi, Giotto" loading="lazy" />
+        <img src="/images/cover.webp" :alt="t('about.cover_alt')" loading="lazy" />
       </div>
       <div class="source-card__body">
-        <p class="eyebrow">Conteúdo original</p>
-        <h2 id="source-title" class="display">{{ source.title }}</h2>
-        <p class="source-card__subtitle">{{ source.subtitle }}</p>
+        <p class="eyebrow">{{ tComputed("about.original_content") }}</p>
+        <h2 id="source-title" class="display">{{ sourceInfo.title }}</h2>
+        <p class="source-card__subtitle">{{ sourceInfo.subtitle }}</p>
         <p class="source-card__publisher">
           <Sparkles :size="13" />
-          {{ source.publisher }}
+          {{ sourceInfo.publisher }}
         </p>
-        <p class="source-card__copyright">{{ source.copyright }}</p>
+        <p class="source-card__copyright">{{ sourceInfo.copyright }}</p>
         <a
-          :href="source.website"
+          :href="sourceInfo.website"
           target="_blank"
           rel="noopener noreferrer"
           class="source-card__link"
         >
-          {{ source.website.replace("https://", "") }}
+          {{ sourceInfo.website.replace("https://", "") }}
           <ExternalLink :size="13" />
         </a>
       </div>
@@ -89,8 +91,8 @@ function goBack() {
     <section class="features-section mt-24" aria-labelledby="features-title">
       <div class="section-head">
         <div>
-          <p class="eyebrow">O que você encontra</p>
-          <h2 id="features-title" class="section-title">Feito para rezar</h2>
+          <p class="eyebrow">{{ tComputed("about.what_you_find") }}</p>
+          <h2 id="features-title" class="section-title">{{ tComputed("about.made_to_pray") }}</h2>
         </div>
       </div>
 
@@ -110,16 +112,12 @@ function goBack() {
     <section class="privacy-card card mt-24">
       <span class="privacy-card__icon"><Lock :size="20" /></span>
       <div>
-        <h2 class="display">Sua privacidade</h2>
-        <p>
-          O CMV Meditações não coleta dados pessoais. Nome, progresso, favoritos
-          e preferências ficam guardados no armazenamento local do seu navegador
-          e podem ser apagados a qualquer momento no perfil.
-        </p>
+        <h2 class="display">{{ tComputed("about.your_privacy") }}</h2>
+        <p>{{ tComputed("about.privacy_description") }}</p>
         <ul>
-          <li><Check :size="13" /> Sem cadastro e sem login</li>
-          <li><Check :size="13" /> Sem anúncios ou rastreadores</li>
-          <li><Check :size="13" /> Funciona offline depois do primeiro acesso</li>
+          <li><Check :size="13" /> {{ tComputed("about.no_registration") }}</li>
+          <li><Check :size="13" /> {{ tComputed("about.no_ads_trackers") }}</li>
+          <li><Check :size="13" /> {{ tComputed("about.works_offline") }}</li>
         </ul>
       </div>
     </section>
@@ -127,32 +125,27 @@ function goBack() {
     <section class="credits-card card mt-24">
       <div class="section-head">
         <div>
-          <p class="eyebrow">Créditos</p>
-          <h2 class="section-title">Arte e conteúdo</h2>
+          <p class="eyebrow">{{ tComputed("about.credits") }}</p>
+          <h2 class="section-title">{{ tComputed("about.art_content") }}</h2>
         </div>
         <Heart :size="18" class="credits-card__heart" />
       </div>
       <p>
-        As imagens que acompanham as semanas são obras de arte sacra em domínio
-        público: Giotto, Ghirlandaio, Beato Angelico, Filippo Lippi e Lytras
-        Nikiphoros.
+        {{ tComputed("about.credits_art_text") }}
       </p>
       <p>
-        As meditações, o Evangelho e as orações pertencem à Comunidade
-        Missionária de Villaregia e são apresentados aqui para uso pessoal de
-        oração. Este aplicativo não tem fins comerciais.
+        {{ tComputed("about.credits_content_text") }}
       </p>
       <p class="credits-card__note">
-        Texto original em italiano. Interface, leitura em voz alta e recursos de
-        progresso desenvolvidos para esta edição.
+        {{ tComputed("about.credits_note") }}
       </p>
     </section>
 
     <RouterLink to="/guia" class="about-link card">
       <span class="about-link__icon"><BookOpen :size="19" /></span>
       <span class="about-link__body">
-        <strong>Como rezar</strong>
-        <span>Conheça o método em dez passos.</span>
+        <strong>{{ tComputed("guide.title") }}</strong>
+        <span>{{ tComputed("about.guide_hint") }}</span>
       </span>
       <span aria-hidden="true">→</span>
     </RouterLink>
@@ -160,9 +153,8 @@ function goBack() {
     <footer class="about-footer">
       <LogoMark :size="28" muted />
       <p>
-        CMV Meditações · versão 1.0.0<br />
-        Advento &amp; Natal 2026 · Ano B<br />
-        Feito com fé para acompanhar o seu caminho.
+        CMV Meditações · {{ tComputed("about.version") }} 1.0.0<br />
+        <span v-html="tComputed('about.footer').value"></span>
       </p>
     </footer>
   </main>

@@ -1,12 +1,15 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, toValue, type MaybeRefOrGetter } from "vue";
+import { useI18n } from "../composables/useI18n";
+
+const { tComputed } = useI18n();
 
 const props = withDefaults(
   defineProps<{
     progress: number;
     size?: number;
     stroke?: number;
-    label?: string;
+    label?: MaybeRefOrGetter<string>;
     trackColor?: string;
   }>(),
   { size: 68, stroke: 5, label: "", trackColor: "var(--line)" }
@@ -17,6 +20,14 @@ const circumference = computed(() => 2 * Math.PI * radius.value);
 const dash = computed(
   () => circumference.value * Math.min(1, Math.max(0, props.progress))
 );
+
+// Unwrap label in case it's a ComputedRef
+const labelValue = computed(() => toValue(props.label));
+const ariaValue = computed(
+  () =>
+    labelValue.value ||
+    `${tComputed("common.progress_label").value}: ${Math.round(props.progress * 100)}%`
+);
 </script>
 
 <template>
@@ -24,7 +35,7 @@ const dash = computed(
     class="progress-ring"
     :style="{ width: `${size}px`, height: `${size}px` }"
     role="img"
-    :aria-label="label || `Progresso: ${Math.round(progress * 100)}%`"
+    :aria-label="ariaValue"
   >
     <svg :width="size" :height="size" :viewBox="`0 0 ${size} ${size}`">
       <circle

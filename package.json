@@ -3,14 +3,15 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "CMV Meditações — um aplicativo católico de oração para o Advento e o Natal 2026.",
+  "description": "CMV Meditações — um aplicativo católico de oração para o Advento e o Natal 2026, com suporte a Português e Italiano.",
   "scripts": {
     "dev": "vite",
-    "build": "vue-tsc --noEmit && vite build",
+    "build": "npx vue-tsc --noEmit && vite build",
     "build:only": "vite build",
     "preview": "vite preview",
-    "type-check": "vue-tsc --noEmit",
-    "extract": "python scripts/extract-content.py"
+    "type-check": "npx vue-tsc --noEmit",
+    "extract": "python scripts/extract-content.py",
+    "extract:pt": "python scripts/extract-content-pt.py"
   },
   "dependencies": {
     "@fontsource/cormorant-garamond": "^5.3.1",

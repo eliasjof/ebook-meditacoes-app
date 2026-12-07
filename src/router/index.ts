@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from "vue-router";
 import { state } from "../composables/useAppState";
+import { translate } from "../composables/useI18n";
 import HomeView from "../views/HomeView.vue";
 import JourneyView from "../views/JourneyView.vue";
 import MeditationView from "../views/MeditationView.vue";
@@ -9,6 +10,10 @@ import GuideView from "../views/GuideView.vue";
 import AboutView from "../views/AboutView.vue";
 import WelcomeView from "../views/WelcomeView.vue";
 
+function translateRouteTitle(key: string): string {
+  return translate(key);
+}
+
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
@@ -16,49 +21,49 @@ const router = createRouter({
       path: "/",
       name: "home",
       component: HomeView,
-      meta: { title: "Hoje", showNav: true }
+      meta: { titleKey: "page.today", showNav: true }
     },
     {
       path: "/caminho",
       name: "journey",
       component: JourneyView,
-      meta: { title: "O caminho", showNav: true }
+      meta: { titleKey: "page.path", showNav: true }
     },
     {
       path: "/progresso",
       name: "progress",
       component: ProgressView,
-      meta: { title: "Meu progresso", showNav: true }
+      meta: { titleKey: "page.progress", showNav: true }
     },
     {
       path: "/perfil",
       name: "profile",
       component: ProfileView,
-      meta: { title: "Perfil", showNav: true }
+      meta: { titleKey: "page.profile", showNav: true }
     },
     {
       path: "/meditacao/:id",
       name: "meditation",
       component: MeditationView,
-      meta: { title: "Meditação", showNav: false }
+      meta: { titleKey: "page.path", showNav: false }
     },
     {
       path: "/guia",
       name: "guide",
       component: GuideView,
-      meta: { title: "Como rezar", showNav: false }
+      meta: { titleKey: "page.guide", showNav: false }
     },
     {
       path: "/sobre",
       name: "about",
       component: AboutView,
-      meta: { title: "Sobre", showNav: false }
+      meta: { titleKey: "page.about", showNav: false }
     },
     {
       path: "/boas-vindas",
       name: "welcome",
       component: WelcomeView,
-      meta: { title: "Boas-vindas", showNav: false }
+      meta: { titleKey: "welcome.title", showNav: false }
     },
     {
       path: "/:pathMatch(.*)*",
@@ -85,7 +90,8 @@ router.beforeEach((to) => {
 });
 
 router.afterEach((to) => {
-  const title = to.meta.title as string | undefined;
+  const titleKey = to.meta.titleKey as string | undefined;
+  const title = titleKey ? translateRouteTitle(titleKey) : undefined;
   document.title = title ? `${title} · CMV Meditações` : "CMV Meditações";
 });
 

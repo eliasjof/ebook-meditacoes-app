@@ -1,17 +1,16 @@
-const MONTHS_PT = [
-  "janeiro",
-  "fevereiro",
-  "março",
-  "abril",
-  "maio",
-  "junho",
-  "julho",
-  "agosto",
-  "setembro",
-  "outubro",
-  "novembro",
-  "dezembro"
-];
+import { getUILanguage } from "../composables/language";
+import type { Language } from "../types";
+
+const MONTHS: Record<Language, string[]> = {
+  pt: [
+    "janeiro", "fevereiro", "março", "abril", "maio", "junho",
+    "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"
+  ],
+  it: [
+    "gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno",
+    "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"
+  ]
+};
 
 export function localISODate(date = new Date()): string {
   const year = date.getFullYear();
@@ -41,24 +40,38 @@ export function daysBetween(fromISO: string, toISO: string): number {
   return Math.round((to.getTime() - from.getTime()) / 86_400_000);
 }
 
-export function formatLongDate(iso: string): string {
+export function formatLongDate(iso: string, lang: Language = getUILanguage()): string {
   const date = parseLocalDate(iso);
-  return `${date.getDate()} de ${MONTHS_PT[date.getMonth()]} de ${date.getFullYear()}`;
+  const month = MONTHS[lang][date.getMonth()];
+  return lang === "it"
+    ? `${date.getDate()} ${month} ${date.getFullYear()}`
+    : `${date.getDate()} de ${month} de ${date.getFullYear()}`;
 }
 
-export function formatShortDate(iso: string): string {
+export function formatShortDate(iso: string, lang: Language = getUILanguage()): string {
   const date = parseLocalDate(iso);
-  return `${date.getDate()} de ${MONTHS_PT[date.getMonth()]}`;
+  const month = MONTHS[lang][date.getMonth()];
+  return lang === "it"
+    ? `${date.getDate()} ${month}`
+    : `${date.getDate()} de ${month}`;
 }
 
-export function formatWeekdayDate(iso: string): string {
+export function formatWeekdayDate(iso: string, lang: Language = getUILanguage()): string {
   const date = parseLocalDate(iso);
-  const weekday = new Intl.DateTimeFormat("pt-BR", { weekday: "long" }).format(date);
-  return `${weekday.charAt(0).toUpperCase() + weekday.slice(1)}, ${date.getDate()} de ${MONTHS_PT[date.getMonth()]}`;
+  const weekday = new Intl.DateTimeFormat(lang === "it" ? "it-IT" : "pt-BR", {
+    weekday: "long"
+  }).format(date);
+  return `${weekday.charAt(0).toUpperCase() + weekday.slice(1)}, ${formatShortDate(iso, lang)}`;
 }
 
-export function greeting(date = new Date()): string {
+export function greeting(date = new Date(), lang: Language = getUILanguage()): string {
   const hour = date.getHours();
+  if (lang === "it") {
+    if (hour < 6) return "Buona notte";
+    if (hour < 12) return "Buongiorno";
+    if (hour < 18) return "Buon pomeriggio";
+    return "Buonasera";
+  }
   if (hour < 6) return "Boa madrugada";
   if (hour < 12) return "Bom dia";
   if (hour < 18) return "Boa tarde";
@@ -67,6 +80,14 @@ export function greeting(date = new Date()): string {
 
 export function relativeDay(targetISO: string, todayISO = localISODate()): string {
   const diff = daysBetween(todayISO, targetISO);
+  const lang = getUILanguage();
+  if (lang === "it") {
+    if (diff === 0) return "oggi";
+    if (diff === 1) return "domani";
+    if (diff === -1) return "ieri";
+    if (diff > 1) return `tra ${diff} giorni`;
+    return `${Math.abs(diff)} giorni fa`;
+  }
   if (diff === 0) return "hoje";
   if (diff === 1) return "amanhã";
   if (diff === -1) return "ontem";

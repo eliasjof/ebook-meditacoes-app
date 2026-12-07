@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { computed, ref } from "vue";
 import {
   ArrowLeft,
   BookOpen,
@@ -11,7 +11,14 @@ import {
   Sparkles
 } from "lucide-vue-next";
 import LogoMark from "../components/LogoMark.vue";
-import { methodIntro, methodSteps, readingTips } from "../data/guide";
+import { getMethodIntro, getMethodSteps, getReadingTips } from "../data/guide";
+import { uiLanguage } from "../composables/language";
+import { useI18n } from "../composables/useI18n";
+
+const { tComputed, t } = useI18n();
+const intro = computed(() => getMethodIntro(uiLanguage.value));
+const steps = computed(() => getMethodSteps(uiLanguage.value));
+const tips = computed(() => getReadingTips(uiLanguage.value));
 
 const openStep = ref<number | null>(1);
 
@@ -28,30 +35,29 @@ function goBack() {
 <template>
   <main class="page guide">
     <header class="guide-top">
-      <button type="button" class="icon-btn" aria-label="Voltar" @click="goBack">
+      <button type="button" class="icon-btn" :aria-label="t('common.back')" @click="goBack">
         <ArrowLeft :size="19" />
       </button>
-      <span class="guide-top__label">Método de oração</span>
+      <span class="guide-top__label">{{ tComputed("guide.method_label") }}</span>
     </header>
 
     <header class="guide-hero">
-      <p class="eyebrow"><Sparkles :size="12" /> Santo Inácio de Loyola</p>
-      <h1 class="display guide-hero__title">Como rezar<br /><em>com o coração inteiro.</em></h1>
+      <p class="eyebrow"><Sparkles :size="12" /> {{ tComputed("guide.ignatius") }}</p>
+      <h1 class="display guide-hero__title" v-html="tComputed('guide.hero_title').value"></h1>
       <p class="guide-hero__sub">
-        Dez passos simples para transformar a leitura em encontro. Não é uma
-        regra rígida, mas um caminho para escutar, dialogar e viver a Palavra.
+        {{ tComputed("guide.hero_sub") }}
       </p>
       <div class="guide-hero__chips">
-        <span><Clock :size="13" /> 15 a 20 minutos</span>
-        <span><Compass :size="13" /> 10 passos</span>
-        <span><Heart :size="13" /> Silêncio e escuta</span>
+        <span><Clock :size="13" /> {{ tComputed("guide.time") }}</span>
+        <span><Compass :size="13" /> {{ tComputed("guide.ten_steps_chip") }}</span>
+        <span><Heart :size="13" /> {{ tComputed("guide.silence") }}</span>
       </div>
     </header>
 
     <section class="guide-intro card">
       <span class="guide-intro__icon"><BookOpen :size="20" /></span>
       <div>
-        <p v-for="(paragraph, index) in methodIntro" :key="index">
+        <p v-for="(paragraph, index) in intro" :key="index">
           {{ paragraph }}
         </p>
       </div>
@@ -60,15 +66,15 @@ function goBack() {
     <section class="steps-section mt-24" aria-labelledby="steps-title">
       <div class="section-head">
         <div>
-          <p class="eyebrow">Passo a passo</p>
-          <h2 id="steps-title" class="section-title">Os dez passos</h2>
+          <p class="eyebrow">{{ tComputed("guide.step_by_step") }}</p>
+          <h2 id="steps-title" class="section-title">{{ tComputed("guide.the_ten_steps") }}</h2>
         </div>
-        <span class="chip chip--gold">Santo Inácio</span>
+        <span class="chip chip--gold">{{ tComputed("guide.ignatius_short") }}</span>
       </div>
 
       <div class="steps card">
         <article
-          v-for="step in methodSteps"
+          v-for="step in steps"
           :key="step.number"
           class="step"
           :class="{ 'is-open': openStep === step.number }"
@@ -82,7 +88,7 @@ function goBack() {
             <span class="step__number">{{ step.number }}</span>
             <span class="step__titles">
               <span class="step__title">{{ step.title }}</span>
-              <span class="step__italian">{{ step.italian }}</span>
+              <span v-if="step.italian" class="step__italian">{{ step.italian }}</span>
             </span>
             <ChevronDown :size="18" class="step__chevron" aria-hidden="true" />
           </button>
@@ -98,14 +104,14 @@ function goBack() {
     <section class="tips-section mt-24" aria-labelledby="tips-title">
       <div class="section-head">
         <div>
-          <p class="eyebrow">Para começar bem</p>
-          <h2 id="tips-title" class="section-title">Pequenos conselhos</h2>
+          <p class="eyebrow">{{ tComputed("guide.tips_eyebrow") }}</p>
+          <h2 id="tips-title" class="section-title">{{ tComputed("guide.tips_title") }}</h2>
         </div>
         <span class="section-head__icon"><Lightbulb :size="18" /></span>
       </div>
 
       <div class="tips-grid">
-        <article v-for="tip in readingTips" :key="tip.title" class="tip card">
+        <article v-for="tip in tips" :key="tip.title" class="tip card">
           <strong>{{ tip.title }}</strong>
           <p>{{ tip.text }}</p>
         </article>
@@ -115,9 +121,9 @@ function goBack() {
     <RouterLink to="/" class="guide-cta card">
       <span class="guide-cta__icon"><BookOpen :size="20" /></span>
       <span class="guide-cta__body">
-        <span class="eyebrow">Pronto para começar?</span>
-        <strong>Voltar ao encontro de hoje</strong>
-        <span>Respire fundo e abra o Evangelho.</span>
+        <span class="eyebrow">{{ tComputed("guide.ready") }}</span>
+        <strong>{{ tComputed("guide.back_today") }}</strong>
+        <span>{{ tComputed("guide.breathe") }}</span>
       </span>
       <span class="guide-cta__arrow" aria-hidden="true">→</span>
     </RouterLink>
@@ -125,8 +131,7 @@ function goBack() {
     <footer class="guide-footer">
       <LogoMark :size="26" muted />
       <p>
-        Método inspirado nos Exercícios Espirituais de Santo Inácio de Loyola.
-        Texto adaptado para este aplicativo.
+        {{ tComputed("guide.footer") }}
       </p>
     </footer>
   </main>

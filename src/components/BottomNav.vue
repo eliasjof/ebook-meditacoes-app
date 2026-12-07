@@ -2,14 +2,16 @@
 import { computed } from "vue";
 import { useRoute } from "vue-router";
 import { Home, BookOpen, Trophy, User } from "lucide-vue-next";
+import { useI18n } from "../composables/useI18n";
 
 const route = useRoute();
+const { tComputed, t } = useI18n();
 
 const items = [
-  { to: "/", label: "Hoje", icon: Home, match: ["/"] },
-  { to: "/caminho", label: "Caminho", icon: BookOpen, match: ["/caminho"] },
-  { to: "/progresso", label: "Progresso", icon: Trophy, match: ["/progresso"] },
-  { to: "/perfil", label: "Perfil", icon: User, match: ["/perfil"] }
+  { to: "/", label: tComputed("nav.today"), icon: Home, match: ["/"] },
+  { to: "/caminho", label: tComputed("nav.path"), icon: BookOpen, match: ["/caminho"] },
+  { to: "/progresso", label: tComputed("nav.progress"), icon: Trophy, match: ["/progresso"] },
+  { to: "/perfil", label: tComputed("nav.profile"), icon: User, match: ["/perfil"] }
 ];
 
 const isActive = (match: string[]) => {
@@ -18,12 +20,12 @@ const isActive = (match: string[]) => {
 };
 
 const currentLabel = computed(
-  () => items.find((item) => isActive(item.match))?.label ?? ""
+  () => items.find((item) => isActive(item.match))?.label.value ?? ""
 );
 </script>
 
 <template>
-  <nav class="bottom-nav" aria-label="Navegação principal">
+  <nav class="bottom-nav" :aria-label="t('common.main_navigation')">
     <div class="bottom-nav__inner">
       <RouterLink
         v-for="item in items"
@@ -31,13 +33,13 @@ const currentLabel = computed(
         :to="item.to"
         class="nav-item"
         :class="{ 'is-active': isActive(item.match) }"
-        :aria-label="item.label"
+        :aria-label="item.label.value"
         :aria-current="isActive(item.match) ? 'page' : undefined"
       >
         <component :is="item.icon" aria-hidden="true" />
         <span>{{ item.label }}</span>
       </RouterLink>
     </div>
-    <span class="sr-only">Seção atual: {{ currentLabel }}</span>
+    <span class="sr-only">{{ t("common.current_section") }}: {{ currentLabel }}</span>
   </nav>
 </template>

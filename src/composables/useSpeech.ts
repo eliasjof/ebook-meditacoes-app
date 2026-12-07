@@ -1,6 +1,7 @@
-import { computed, ref } from "vue";
-import type { Meditation, SpeechChunk } from "../types";
-import { state } from "./useAppState";
+import { computed, ref, watch } from "vue";
+import type { Language, Meditation, SpeechChunk } from "../types";
+import { state, updateSettings } from "./useAppState";
+import { translate } from "./useI18n";
 
 const supported =
   typeof window !== "undefined" &&
@@ -18,15 +19,22 @@ const error = ref("");
 
 let generation = 0;
 let finishCallback: (() => void) | null = null;
+let voicesLoaded = false;
 
 function loadVoices(): void {
   if (!supported) return;
   const available = window.speechSynthesis.getVoices();
   if (!available.length) return;
+  voicesLoaded = true;
   voices.value = [...available].sort((a, b) => {
-    const aItalian = a.lang.toLowerCase().startsWith("it") ? 0 : 1;
-    const bItalian = b.lang.toLowerCase().startsWith("it") ? 0 : 1;
+    const aLang = a.lang.toLowerCase();
+    const bLang = b.lang.toLowerCase();
+    const aItalian = aLang.startsWith("it") ? 0 : 1;
+    const bItalian = bLang.startsWith("it") ? 0 : 1;
     if (aItalian !== bItalian) return aItalian - bItalian;
+    const aPortuguese = aLang.startsWith("pt") ? 0 : 1;
+    const bPortuguese = bLang.startsWith("pt") ? 0 : 1;
+    if (aPortuguese !== bPortuguese) return aPortuguese - bPortuguese;
     return a.name.localeCompare(b.name);
   });
 }
@@ -34,7 +42,6 @@ function loadVoices(): void {
 if (supported) {
   loadVoices();
   window.speechSynthesis.addEventListener?.("voiceschanged", loadVoices);
-  // Safari exposes the event only through the property.
   window.speechSynthesis.onvoiceschanged = loadVoices;
 }
 
@@ -42,17 +49,65 @@ export const italianVoices = computed(() =>
   voices.value.filter((voice) => voice.lang.toLowerCase().startsWith("it"))
 );
 
+export const portugueseVoices = computed(() =>
+  voices.value.filter((voice) => voice.lang.toLowerCase().startsWith("pt"))
+);
+
+// Watch for language changes and reset voiceURI if the saved voice doesn't match new language
+if (typeof window !== "undefined") {
+  watch(
+    () => state.settings.language,
+    (newLang: Language) => {
+      const currentVoiceURI = state.settings.voiceURI;
+      if (currentVoiceURI) {
+        const voice = voices.value.find((v) => v.voiceURI === currentVoiceURI);
+        // If the selected voice doesn't match the new language, clear it
+        if (voice) {
+          const voiceLang = voice.lang.toLowerCase();
+          if ((newLang === "pt" && !voiceLang.startsWith("pt")) ||
+              (newLang === "it" && !voiceLang.startsWith("it"))) {
+            updateSettings({ voiceURI: "" });
+          }
+        }
+      }
+      // Force voice reload
+      loadVoices();
+    }
+  );
+}
+
 function preferredVoice(): SpeechSynthesisVoice | null {
   const chosen = state.settings.voiceURI;
   if (chosen) {
     const match = voices.value.find((voice) => voice.voiceURI === chosen);
     if (match) return match;
   }
+  
+  const lang = state.settings.language;
+  if (lang === "pt") {
+    return (
+      portugueseVoices.value.find((voice) =>
+        voice.lang.toLowerCase().startsWith("pt-br")
+      ) ??
+      portugueseVoices.value.find((voice) =>
+        voice.lang.toLowerCase().startsWith("pt-pt")
+      ) ??
+      portugueseVoices.value[0] ??
+      voices.value[0] ?? // Fallback to any voice
+      null
+    );
+  }
+  
+  // Default to Italian
   return (
     italianVoices.value.find((voice) =>
       voice.lang.toLowerCase().startsWith("it-it")
     ) ??
+    italianVoices.value.find((voice) =>
+      voice.lang.toLowerCase().startsWith("it")
+    ) ??
     italianVoices.value[0] ??
+    voices.value[0] ?? // Fallback to any available voice
     null
   );
 }
@@ -144,7 +199,7 @@ const currentChunk = computed<SpeechChunk | null>(
   () => chunks.value[index.value] ?? null
 );
 
-const voiceName = computed(() => preferredVoice()?.name ?? "Voz padrão do dispositivo");
+const voiceName = computed(() => preferredVoice()?.name ?? translate("profile.voice_default"));
 
 const currentText = computed(() => currentChunk.value?.text ?? "");
 const currentSectionLabel = computed(
@@ -161,8 +216,8 @@ const progress = computed(() => {
 });
 const positionLabel = computed(() => {
   if (!total.value) return "";
-  if (finished.value) return `${total.value} de ${total.value}`;
-  return `${Math.min(index.value + 1, total.value)} de ${total.value}`;
+  if (finished.value) return `${total.value} ${translate("common.out_of")} ${total.value}`;
+  return `${Math.min(index.value + 1, total.value)} ${translate("common.out_of")} ${total.value}`;
 });
 
 function finish(): void {
@@ -189,8 +244,13 @@ function speakAt(position: number, sequence: number): void {
 
   const utterance = new SpeechSynthesisUtterance(chunk.text);
   const voice = preferredVoice();
-  if (voice) utterance.voice = voice;
-  utterance.lang = voice?.lang ?? "it-IT";
+  if (voice) {
+    utterance.voice = voice;
+    utterance.lang = voice.lang;
+  } else {
+    // Fallback to language-appropriate default
+    utterance.lang = state.settings.language === "pt" ? "pt-BR" : "it-IT";
+  }
   utterance.rate = state.settings.speechRate;
   utterance.pitch = 1;
   utterance.volume = 1;
@@ -211,8 +271,8 @@ function speakAt(position: number, sequence: number): void {
     if (event.error === "interrupted" || event.error === "canceled") return;
     error.value =
       event.error === "not-allowed"
-        ? "O navegador bloqueou o áudio. Toque novamente para ouvir."
-        : "Não foi possível reproduzir o áudio neste dispositivo.";
+        ? translate("audio.error_blocked")
+        : translate("audio.error_playback");
     playing.value = false;
     paused.value = false;
   };
@@ -237,9 +297,34 @@ export function startSpeech(
 ): void {
   if (!supported) {
     error.value =
-      "A leitura em voz alta não está disponível neste navegador. Você pode continuar lendo o texto.";
+      translate("audio.error_unsupported");
     return;
   }
+  
+  // Ensure voices are loaded
+  if (voices.value.length === 0) {
+    loadVoices();
+    // If still no voices, wait a bit for voiceschanged event
+    if (voices.value.length === 0) {
+      // Small delay to allow voices to load
+      setTimeout(() => {
+        if (voices.value.length > 0) {
+          startSpeechInternal(newChunks, options);
+        } else {
+          error.value = translate("audio.error_no_voice");
+        }
+      }, 300);
+      return;
+    }
+  }
+  
+  startSpeechInternal(newChunks, options);
+}
+
+function startSpeechInternal(
+  newChunks: SpeechChunk[],
+  options: StartOptions = {}
+): void {
   cancel();
   chunks.value = newChunks;
   index.value = Math.max(0, Math.min(options.startAt ?? 0, newChunks.length - 1));
@@ -338,6 +423,7 @@ export function useSpeech() {
     supported,
     voices,
     italianVoices,
+    portugueseVoices,
     active,
     playing,
     paused,

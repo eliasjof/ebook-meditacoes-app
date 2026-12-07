@@ -50,6 +50,8 @@ export interface SourceInfo {
   pdf: string;
 }
 
+export type Language = "pt" | "it";
+
 export type ThemeMode = "system" | "light" | "dark";
 
 export interface Settings {
@@ -59,6 +61,7 @@ export interface Settings {
   voiceURI: string;
   autoCompleteListen: boolean;
   freeMode: boolean;
+  language: Language;
 }
 
 export interface CompletionRecord {

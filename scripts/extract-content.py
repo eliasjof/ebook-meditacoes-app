@@ -21,7 +21,7 @@ from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-PDF = ROOT / "ebook" / "ebook_Avvento_26.pdf"
+PDF = ROOT / "ebook" / "ebook_Avvento_26_it.pdf"
 OUT = ROOT / "src" / "data" / "meditations.json"
 
 HEADER = "Comunità Missionaria di Villaregia"

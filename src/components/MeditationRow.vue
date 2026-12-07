@@ -17,6 +17,9 @@ import {
   state
 } from "../composables/useAppState";
 import { showToast } from "../composables/useToast";
+import { useI18n } from "../composables/useI18n";
+
+const { t } = useI18n();
 
 const props = withDefaults(
   defineProps<{
@@ -37,7 +40,7 @@ const wait = computed(() => daysUntil(props.entry));
 function open() {
   if (locked.value) {
     showToast(
-      `Este encontro abre em ${wait.value} ${wait.value === 1 ? "dia" : "dias"}.`
+      `${t("common.opens_in")} ${wait.value} ${t("common.days")}.`
     );
     return;
   }
@@ -54,7 +57,7 @@ function open() {
       'is-done': completed,
       'is-locked': locked
     }"
-    :aria-label="`${entry.title}${locked ? ', disponível em breve' : ''}`"
+    :aria-label="`${entry.title}${locked ? t('row.available_soon') : ''}`"
     @click="open"
   >
     <span class="list-row__day">{{ entry.day }}</span>
@@ -62,8 +65,8 @@ function open() {
       <span class="list-row__title">{{ entry.title }}</span>
       <span class="list-row__meta">
         <span>{{ entry.weekday }}, {{ entry.dateLabel }}</span>
-        <span v-if="showWeek">· Semana {{ entry.week }}</span>
-        <span v-if="completed && mode" class="row-modes" aria-label="Concluído">
+        <span v-if="showWeek">· {{ t("journey.week") }} {{ entry.week }}</span>
+        <span v-if="completed && mode" class="row-modes" :aria-label="t('journey.completed')">
           <BookOpen v-if="mode === 'read' || mode === 'both'" :size="12" />
           <Headphones v-if="mode === 'listen' || mode === 'both'" :size="12" />
         </span>

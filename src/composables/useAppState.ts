@@ -1,10 +1,19 @@
 import { computed, reactive, ref, watch } from "vue";
+import { setUILanguage } from "./language";
+import { translate } from "./useI18n";
 import {
+  initializeData,
+  getLanguage as getDataLanguage,
+  setLanguage as setDataLanguage,
+  getMeditations,
+  getMeditationsById,
+  getTotalMeditations,
+  getWeekDays,
+  getWeeks,
+  getWeek,
   getMeditation,
-  meditations,
-  TOTAL_MEDITATIONS,
-  weekDays,
-  weeks
+  getNextMeditation,
+  getPreviousMeditation
 } from "../data";
 import type {
   AppState,
@@ -12,7 +21,8 @@ import type {
   CompletionRecord,
   Meditation,
   Profile,
-  Settings
+  Settings,
+  Language
 } from "../types";
 import {
   addDays,
@@ -23,7 +33,13 @@ import {
 } from "../utils/date";
 
 const STORAGE_KEY = "cmv-meditacoes-v1";
-const VALID_IDS = new Set(meditations.map((meditation) => meditation.id));
+
+let currentValidIds: Set<string> = new Set();
+
+function updateValidIds(): void {
+  const meditations = getMeditations();
+  currentValidIds = new Set(meditations.map((m: Meditation) => m.id));
+}
 
 function defaultState(): AppState {
   return {
@@ -35,7 +51,8 @@ function defaultState(): AppState {
       speechRate: 1,
       voiceURI: "",
       autoCompleteListen: true,
-      freeMode: false
+      freeMode: false,
+      language: "pt"
     },
     progress: {},
     bookmarks: []
@@ -49,11 +66,14 @@ function loadState(): AppState {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return base;
     const parsed = JSON.parse(raw) as Partial<AppState>;
+    const settings = { ...base.settings, ...(parsed.settings ?? {}) };
+    // Ensure language is set
+    if (!settings.language) settings.language = "pt";
     return {
       ...base,
       ...parsed,
       profile: { ...base.profile, ...(parsed.profile ?? {}) },
-      settings: { ...base.settings, ...(parsed.settings ?? {}) },
+      settings,
       progress: parsed.progress ?? {},
       bookmarks: Array.isArray(parsed.bookmarks) ? parsed.bookmarks : []
     };
@@ -63,6 +83,14 @@ function loadState(): AppState {
 }
 
 export const state = reactive<AppState>(loadState());
+setUILanguage(state.settings.language);
+
+// Initialize data on first load
+if (typeof window !== "undefined") {
+  initializeData(state.settings.language).then(() => {
+    updateValidIds();
+  });
+}
 
 if (typeof window !== "undefined") {
   watch(
@@ -75,6 +103,16 @@ if (typeof window !== "undefined") {
       }
     },
     { deep: true }
+  );
+
+  // Watch for language changes
+  watch(
+    () => state.settings.language,
+    async (newLang: Language) => {
+      setUILanguage(newLang);
+      await setDataLanguage(newLang);
+      updateValidIds();
+    }
   );
 }
 
@@ -135,16 +173,16 @@ export const displayName = computed(
 );
 
 export const completedIds = computed(() =>
-  Object.keys(state.progress).filter((id) => VALID_IDS.has(id))
+  Object.keys(state.progress).filter((id) => currentValidIds.has(id))
 );
 
 export const completedEntries = computed(() =>
-  meditations.filter((meditation) => Boolean(state.progress[meditation.id]))
+  getMeditations().filter((meditation) => Boolean(state.progress[meditation.id]))
 );
 
 export const completedCount = computed(() => completedEntries.value.length);
 export const completionPercent = computed(() =>
-  Math.round((completedCount.value / TOTAL_MEDITATIONS) * 100)
+  Math.round((completedCount.value / getTotalMeditations()) * 100)
 );
 
 export const readCount = computed(
@@ -206,7 +244,7 @@ export const longestStreak = computed(() => {
 });
 
 export const todayEntries = computed(() =>
-  meditations.filter(
+  getMeditations().filter(
     (meditation) => monthDay(meditation.date) === todayMonthDay.value
   )
 );
@@ -223,11 +261,11 @@ export const daysUntil = (meditation: Meditation): number =>
 export const featuredEntry = computed<Meditation>(() => {
   const today = todayEntries.value[0];
   if (today) return today;
-  const unlocked = meditations.filter(
+  const unlocked = getMeditations().filter(
     (meditation) => todayISO.value >= meditation.date
   );
   if (unlocked.length) return unlocked[unlocked.length - 1];
-  return meditations[0];
+  return getMeditations()[0];
 });
 
 export const todayCompleted = computed(() => {
@@ -238,24 +276,24 @@ export const todayCompleted = computed(() => {
 });
 
 export const nextMeditationToDo = computed<Meditation | null>(() => {
-  const unlockedPending = meditations.find(
+  const unlockedPending = getMeditations().find(
     (meditation) => isUnlocked(meditation) && !state.progress[meditation.id]
   );
   if (unlockedPending) return unlockedPending;
-  return meditations.find((meditation) => !state.progress[meditation.id]) ?? null;
+  return getMeditations().find((meditation) => !state.progress[meditation.id]) ?? null;
 });
 
 export const nextMeditation = computed<Meditation | null>(() => {
   const current = featuredEntry.value;
-  const index = meditations.findIndex(
+  const index = getMeditations().findIndex(
     (meditation) => meditation.id === current.id
   );
-  return meditations[index + 1] ?? null;
+  return getMeditations()[index + 1] ?? null;
 });
 
 export const lastCompletedEntry = computed<Meditation | null>(() => {
   const records = Object.entries(state.progress)
-    .filter(([id]) => VALID_IDS.has(id))
+    .filter(([id]) => currentValidIds.has(id))
     .sort(
       (a, b) =>
         new Date(b[1].completedAt).getTime() -
@@ -293,7 +331,7 @@ export interface WeekProgress {
 }
 
 export function getWeekProgress(week: number): WeekProgress {
-  const days = weekDays(week);
+  const days = getWeekDays(week);
   const completed = days.filter((meditation) =>
     Boolean(state.progress[meditation.id])
   ).length;
@@ -307,7 +345,7 @@ export function getWeekProgress(week: number): WeekProgress {
 }
 
 export const weekProgress = computed(() =>
-  weeks.map((week) => getWeekProgress(week.number))
+  getWeeks().map((week) => getWeekProgress(week.number))
 );
 
 export const currentWeek = computed(() => {
@@ -362,19 +400,19 @@ function hasEarlyCompletion(): boolean {
   });
 }
 
-export const badgeDefinitions: BadgeDefinition[] = [
+export const badgeDefinitions = computed<BadgeDefinition[]>(() => [
   {
     id: "first",
-    title: "Primeiro passo",
-    description: "Conclua sua primeira meditação.",
+    title: translate("badge.first.title"),
+    description: translate("badge.first.desc"),
     icon: "Sparkles",
     tone: "gold",
     unlocked: () => completedCount.value >= 1
   },
   {
     id: "week1",
-    title: "Coração vigilante",
-    description: "Conclua a primeira semana do Advento.",
+    title: translate("badge.week1.title"),
+    description: translate("badge.week1.desc"),
     icon: "Flame",
     tone: "rose",
     progress: () => `${getWeekProgress(1).completed}/${getWeekProgress(1).total}`,
@@ -382,8 +420,8 @@ export const badgeDefinitions: BadgeDefinition[] = [
   },
   {
     id: "week2",
-    title: "Preparai o caminho",
-    description: "Conclua a segunda semana do Advento.",
+    title: translate("badge.week2.title"),
+    description: translate("badge.week2.desc"),
     icon: "Footprints",
     tone: "blue",
     progress: () => `${getWeekProgress(2).completed}/${getWeekProgress(2).total}`,
@@ -391,8 +429,8 @@ export const badgeDefinitions: BadgeDefinition[] = [
   },
   {
     id: "week3",
-    title: "Alegra-te",
-    description: "Conclua a terceira semana do Advento.",
+    title: translate("badge.week3.title"),
+    description: translate("badge.week3.desc"),
     icon: "Sun",
     tone: "gold",
     progress: () => `${getWeekProgress(3).completed}/${getWeekProgress(3).total}`,
@@ -400,8 +438,8 @@ export const badgeDefinitions: BadgeDefinition[] = [
   },
   {
     id: "week4",
-    title: "Eis-me",
-    description: "Conclua a quarta semana do Advento.",
+    title: translate("badge.week4.title"),
+    description: translate("badge.week4.desc"),
     icon: "Heart",
     tone: "rose",
     progress: () => `${getWeekProgress(4).completed}/${getWeekProgress(4).total}`,
@@ -409,17 +447,17 @@ export const badgeDefinitions: BadgeDefinition[] = [
   },
   {
     id: "streak7",
-    title: "Sete dias de vigília",
-    description: "Mantenha uma sequência de sete dias.",
+    title: translate("badge.streak7.title"),
+    description: translate("badge.streak7.desc"),
     icon: "CalendarCheck",
     tone: "sage",
-    progress: () => `${Math.min(longestStreak.value, 7)}/7`,
-    unlocked: () => longestStreak.value >= 7
+    progress: () => `${Math.min(streak.value, 7)}/7`,
+    unlocked: () => streak.value >= 7
   },
   {
     id: "listen5",
-    title: "Ouvinte atento",
-    description: "Escute cinco meditações.",
+    title: translate("badge.listen5.title"),
+    description: translate("badge.listen5.desc"),
     icon: "Headphones",
     tone: "blue",
     progress: () => `${Math.min(listenedCount.value, 5)}/5`,
@@ -427,8 +465,8 @@ export const badgeDefinitions: BadgeDefinition[] = [
   },
   {
     id: "half",
-    title: "Meio caminho",
-    description: "Conclua quinze meditações.",
+    title: translate("badge.half.title"),
+    description: translate("badge.half.desc"),
     icon: "Milestone",
     tone: "gold",
     progress: () => `${Math.min(completedCount.value, 15)}/15`,
@@ -436,8 +474,8 @@ export const badgeDefinitions: BadgeDefinition[] = [
   },
   {
     id: "christmas",
-    title: "Noite de luz",
-    description: "Conclua as meditações do Natal.",
+    title: translate("badge.christmas.title"),
+    description: translate("badge.christmas.desc"),
     icon: "Star",
     tone: "gold",
     progress: () => {
@@ -448,37 +486,37 @@ export const badgeDefinitions: BadgeDefinition[] = [
   },
   {
     id: "night",
-    title: "Vigília noturna",
-    description: "Conclua uma meditação depois das 21h.",
+    title: translate("badge.night.title"),
+    description: translate("badge.night.desc"),
     icon: "Moon",
     tone: "blue",
     unlocked: () => hasLateCompletion()
   },
   {
     id: "dawn",
-    title: "Ao amanhecer",
-    description: "Conclua uma meditação entre 5h e 7h.",
+    title: translate("badge.dawn.title"),
+    description: translate("badge.dawn.desc"),
     icon: "Sunrise",
     tone: "sage",
     unlocked: () => hasEarlyCompletion()
   },
   {
     id: "complete",
-    title: "Caminho completo",
-    description: "Conclua todas as 30 meditações.",
+    title: translate("badge.complete.title"),
+    description: translate("badge.complete.desc"),
     icon: "Crown",
     tone: "gold",
-    progress: () => `${completedCount.value}/${TOTAL_MEDITATIONS}`,
-    unlocked: () => completedCount.value >= TOTAL_MEDITATIONS
+    progress: () => `${completedCount.value}/${getTotalMeditations()}`,
+    unlocked: () => completedCount.value >= getTotalMeditations()
   }
-];
+]);
 
 export const unlockedBadges = computed(() =>
-  badgeDefinitions.filter((badge) => badge.unlocked())
+  badgeDefinitions.value.filter((badge) => badge.unlocked())
 );
 
 export const lockedBadges = computed(() =>
-  badgeDefinitions.filter((badge) => !badge.unlocked())
+  badgeDefinitions.value.filter((badge) => !badge.unlocked())
 );
 
 export interface CompleteResult {
@@ -556,4 +594,15 @@ export function formatCompletionDate(record?: CompletionRecord): string {
   return parseLocalDate(
     localISODate(new Date(record.completedAt))
   ).toLocaleDateString("pt-BR");
+}
+
+export function getLanguage(): Language {
+  return state.settings.language;
+}
+
+export async function setLanguage(lang: Language): Promise<void> {
+  state.settings.language = lang;
+  setUILanguage(lang);
+  await setDataLanguage(lang);
+  updateValidIds();
 }

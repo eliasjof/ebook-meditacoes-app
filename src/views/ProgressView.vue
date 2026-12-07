@@ -39,12 +39,14 @@ import {
   totalMinutes,
   unlockedBadges
 } from "../composables/useAppState";
-import { meditationsByWeek } from "../data";
+import { getMeditationsByWeek, getWeeksList } from "../data";
 import { formatShortDate } from "../utils/date";
 import { showToast } from "../composables/useToast";
+import { useI18n } from "../composables/useI18n";
 import type { Meditation } from "../types";
 
 const router = useRouter();
+const { tComputed, t } = useI18n();
 
 const iconMap: Record<string, Component> = {
   Sparkles,
@@ -61,7 +63,7 @@ const iconMap: Record<string, Component> = {
   Crown
 };
 
-const weeks = computed(() => meditationsByWeek);
+const weeks = computed(() => getMeditationsByWeek());
 const recent = computed(() =>
   [...completedEntries.value]
     .sort(
@@ -78,7 +80,7 @@ function badgeIcon(name: string): Component {
 
 function openEntry(entry: Meditation) {
   if (!isUnlocked(entry)) {
-    showToast("Este encontro ainda não está disponível.");
+    showToast(tComputed("common.not_available").value);
     return;
   }
   router.push({ name: "meditation", params: { id: entry.id } });
@@ -97,12 +99,9 @@ function isSecondChristmas(entry: Meditation): boolean {
 <template>
   <main class="page progress">
     <header class="page-head">
-      <p class="eyebrow">Advento 2026</p>
-      <h1 class="display page-head__title">Seu progresso</h1>
-      <p class="page-head__sub">
-        Cada leitura e cada escuta é um passo. Veja o caminho que já percorreu e
-        as graças que ainda esperam por você.
-      </p>
+      <p class="eyebrow">{{ tComputed("common.advent_2026") }}</p>
+      <h1 class="display page-head__title">{{ tComputed("progress.title") }}</h1>
+      <p class="page-head__sub">{{ tComputed("progress.subtitle") }}</p>
     </header>
 
     <section class="progress-hero card">
@@ -111,7 +110,7 @@ function isSecondChristmas(entry: Meditation): boolean {
           :progress="completionPercent / 100"
           :size="132"
           :stroke="7"
-          label="Progresso total"
+          :label="tComputed('progress.total')"
         >
           <div class="progress-hero__center">
             <strong>{{ completionPercent }}<small>%</small></strong>
@@ -120,42 +119,42 @@ function isSecondChristmas(entry: Meditation): boolean {
         </ProgressRing>
       </div>
       <div class="progress-hero__body">
-        <p class="eyebrow">Caminho percorrido</p>
+        <p class="eyebrow">{{ tComputed("progress.journey_walked") }}</p>
         <h2 class="display">
-          {{ completedCount === 30 ? "Caminho completo" : "Um passo de cada vez" }}
+          {{ completedCount === 30 ? tComputed("progress.path_completed") : tComputed("progress.step_by_step") }}
         </h2>
         <p>
-          {{ completedCount }} de 30 encontros concluídos.
-          {{ completedCount === 0 ? "O primeiro passo é hoje." : "Continue com confiança." }}
+          {{ completedCount }} {{ t("common.out_of") }} 30 {{ tComputed("profile.meetings") }} {{ tComputed("common.completed") }}.
+          {{ completedCount === 0 ? tComputed("progress.first_step_today") : tComputed("progress.continue_confidence") }}
         </p>
         <div class="progress-hero__chips">
-          <span class="chip chip--gold"><Flame :size="12" /> {{ streak }} dias</span>
-          <span class="chip"><Headphones :size="12" /> {{ listenedCount }} escutas</span>
-          <span class="chip"><BookOpen :size="12" /> {{ readCount }} leituras</span>
+          <span class="chip chip--gold"><Flame :size="12" /> {{ streak }} {{ tComputed("profile.days_streak") }}</span>
+          <span class="chip"><Headphones :size="12" /> {{ listenedCount }} {{ tComputed("progress.listened_count") }}</span>
+          <span class="chip"><BookOpen :size="12" /> {{ readCount }} {{ tComputed("progress.read_count") }}</span>
         </div>
       </div>
     </section>
 
-    <section class="stats-grid" aria-label="Estatísticas">
+    <section class="stats-grid" :aria-label="tComputed('progress.stats_label').value">
       <div class="stat-card card">
         <span class="stat-card__icon stat-card__icon--rose"><Flame :size="18" /></span>
         <strong>{{ streak }}</strong>
-        <span>Sequência atual</span>
+        <span>{{ tComputed("progress.current_streak") }}</span>
       </div>
       <div class="stat-card card">
         <span class="stat-card__icon stat-card__icon--gold"><Trophy :size="18" /></span>
         <strong>{{ longestStreak }}</strong>
-        <span>Maior sequência</span>
+        <span>{{ tComputed("progress.longest_streak") }}</span>
       </div>
       <div class="stat-card card">
         <span class="stat-card__icon stat-card__icon--sage"><Clock :size="18" /></span>
         <strong>{{ totalMinutes }}</strong>
-        <span>Minutos em oração</span>
+        <span>{{ tComputed("progress.total_minutes") }}</span>
       </div>
       <div class="stat-card card">
         <span class="stat-card__icon stat-card__icon--blue"><Star :size="18" /></span>
         <strong>{{ unlockedBadges.length }}</strong>
-        <span>Conquistas</span>
+        <span>{{ tComputed("progress.badges") }}</span>
       </div>
     </section>
 
@@ -164,8 +163,8 @@ function isSecondChristmas(entry: Meditation): boolean {
     <section class="calendar-card card mt-24">
       <div class="section-head">
         <div>
-          <p class="eyebrow">30 encontros</p>
-          <h2 class="section-title">Calendário do Advento</h2>
+          <p class="eyebrow">{{ tComputed("progress.thirty_meetings") }}</p>
+          <h2 class="section-title">{{ tComputed("progress.advent_calendar") }}</h2>
         </div>
         <span class="chip">{{ completedCount }}/30</span>
       </div>
@@ -174,7 +173,7 @@ function isSecondChristmas(entry: Meditation): boolean {
         <div v-for="week in weeks" :key="week.number" class="calendar-week">
           <div class="calendar-week__head">
             <span>
-              {{ week.number === 5 ? "Natal" : `Semana ${week.number}` }}
+              {{ week.number === 5 ? tComputed("journey.christmas") : `${tComputed("journey.week")} ${week.number}` }}
             </span>
             <span class="calendar-week__bar">
               <i
@@ -218,17 +217,17 @@ function isSecondChristmas(entry: Meditation): boolean {
       </div>
 
       <p class="calendar-legend">
-        <span><i class="dot dot--done" /> Concluído</span>
-        <span><i class="dot dot--today" /> Hoje</span>
-        <span><i class="dot dot--locked" /> Em breve</span>
+        <span><i class="dot dot--done" /> {{ tComputed("journey.completed") }}</span>
+        <span><i class="dot dot--today" /> {{ tComputed("today.today") }}</span>
+        <span><i class="dot dot--locked" /> {{ tComputed("today.coming_soon") }}</span>
       </p>
     </section>
 
     <section class="badges-section mt-24">
       <div class="section-head">
         <div>
-          <p class="eyebrow">Conquistas</p>
-          <h2 class="section-title">Sua coleção</h2>
+          <p class="eyebrow">{{ tComputed("progress.badges") }}</p>
+          <h2 class="section-title">{{ tComputed("progress.collection") }}</h2>
         </div>
         <span class="chip chip--gold">
           {{ unlockedBadges.length }}/{{ badgeDefinitions.length }}
@@ -263,8 +262,8 @@ function isSecondChristmas(entry: Meditation): boolean {
     <section v-if="recent.length" class="recent-section mt-24">
       <div class="section-head">
         <div>
-          <p class="eyebrow">Últimos passos</p>
-          <h2 class="section-title">Recentemente</h2>
+          <p class="eyebrow">{{ tComputed("progress.last_steps") }}</p>
+          <h2 class="section-title">{{ tComputed("progress.recent") }}</h2>
         </div>
       </div>
       <div class="recent-list card">
@@ -280,7 +279,7 @@ function isSecondChristmas(entry: Meditation): boolean {
             <strong>{{ entry.title }}</strong>
             <span>
               {{ formatShortDate(entry.date) }} ·
-              {{ completionMode(entry.id) === "listen" ? "Escuta" : "Leitura" }}
+              {{ completionMode(entry.id) === "listen" ? tComputed("common.listening") : tComputed("common.reading") }}
             </span>
           </span>
           <span class="recent-row__week">S{{ entry.week }}</span>
@@ -291,8 +290,7 @@ function isSecondChristmas(entry: Meditation): boolean {
     <footer class="progress-footer">
       <LogoMark :size="26" muted />
       <p>
-        “A alegria do Evangelho enche o coração e a vida inteira daqueles que se
-        encontram com Jesus.” — Papa Francisco
+        {{ tComputed("progress.quote") }}
       </p>
     </footer>
   </main>

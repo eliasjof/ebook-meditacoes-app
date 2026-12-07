@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { weekProgress, completedCount, currentWeek } from "../composables/useAppState";
-import { weeks } from "../data";
+import { getWeeksList } from "../data";
+import { useI18n } from "../composables/useI18n";
+
+const { tComputed } = useI18n();
 
 const candles = computed(() =>
-  weeks
+  getWeeksList()
     .filter((week) => week.number <= 4)
     .map((week) => {
       const progress = weekProgress.value.find(
@@ -28,15 +31,15 @@ const roman = ["I", "II", "III", "IV"];
   <section class="wreath-card card" aria-labelledby="wreath-title">
     <div class="wreath-card__head">
       <div>
-        <p class="eyebrow">Advento 2026</p>
-        <h2 id="wreath-title" class="section-title">Coroa do Advento</h2>
+        <p class="eyebrow">{{ tComputed("common.advent_2026") }}</p>
+        <h2 id="wreath-title" class="section-title">{{ tComputed("wreath.title") }}</h2>
       </div>
       <RouterLink to="/progresso" class="chip chip--gold">
         {{ completedCount }}/30
       </RouterLink>
     </div>
 
-    <div class="wreath" aria-label="Quatro velas do Advento">
+    <div class="wreath" :aria-label="tComputed('wreath.aria').value">
       <div class="wreath__base" aria-hidden="true" />
       <div
         v-for="(candle, index) in candles"
@@ -63,7 +66,7 @@ const roman = ["I", "II", "III", "IV"];
         <span :style="{ width: `${Math.round((completedCount / 30) * 100)}%` }" />
       </div>
       <p class="small muted">
-        <strong>{{ completedCount }}</strong> de 30 encontros concluídos
+        <strong>{{ completedCount }}</strong> {{ tComputed("wreath.completed_of") }}
       </p>
     </div>
   </section>

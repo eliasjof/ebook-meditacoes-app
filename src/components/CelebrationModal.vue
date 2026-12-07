@@ -19,6 +19,9 @@ import {
   X
 } from "lucide-vue-next";
 import type { BadgeDefinition, Meditation } from "../types";
+import { useI18n } from "../composables/useI18n";
+
+const { tComputed, t } = useI18n();
 
 const props = defineProps<{
   show: boolean;
@@ -69,11 +72,15 @@ function badgeIcon(name: string) {
 }
 
 const modeLabel = computed(() =>
-  props.mode === "listen" ? "Você ouviu esta meditação" : "Você leu esta meditação"
+  props.mode === "listen"
+    ? tComputed("celebration.listen").value
+    : tComputed("celebration.read").value
 );
 
 const nextLabel = computed(() =>
-  props.nextEntry ? "Próximo encontro" : "Ver meu progresso"
+  props.nextEntry
+    ? tComputed("celebration.next").value
+    : tComputed("celebration.see_progress").value
 );
 
 function handleNext() {
@@ -124,7 +131,7 @@ onBeforeUnmount(() => {
           <button
             type="button"
             class="celebration__close"
-            aria-label="Fechar"
+            :aria-label="t('common.close')"
             @click="emit('close')"
           >
             <X :size="18" />
@@ -135,7 +142,7 @@ onBeforeUnmount(() => {
             <span class="celebration__check"><Check :size="34" /></span>
           </div>
 
-          <p class="eyebrow">Encontro concluído</p>
+          <p class="eyebrow">{{ tComputed("celebration.completed") }}</p>
           <h2 id="celebration-title" class="display celebration__title">
             {{ entry.title }}
           </h2>
@@ -148,21 +155,21 @@ onBeforeUnmount(() => {
           <div class="celebration__stats">
             <div>
               <strong>{{ streak }}</strong>
-              <span>{{ streak === 1 ? "dia de sequência" : "dias de sequência" }}</span>
+              <span>{{ streak === 1 ? tComputed("celebration.streak_day") : tComputed("celebration.streak_days") }}</span>
             </div>
             <div>
               <strong>{{ completedCount }}<small>/30</small></strong>
-              <span>encontros</span>
+              <span>{{ tComputed("celebration.meetings") }}</span>
             </div>
             <div>
               <strong>{{ entry.minutes }}</strong>
-              <span>minutos</span>
+              <span>{{ tComputed("celebration.minutes") }}</span>
             </div>
           </div>
 
           <div v-if="newBadges.length" class="celebration__badges">
             <p class="celebration__badges-title">
-              <Sparkles :size="13" /> Nova conquista
+              <Sparkles :size="13" /> {{ tComputed("celebration.new_badge") }}
             </p>
             <div
               v-for="badge in newBadges"
@@ -180,12 +187,12 @@ onBeforeUnmount(() => {
           </div>
 
           <p v-else class="celebration__quote">
-            “A Palavra se fez vida em você hoje.”
+            {{ tComputed("celebration.quote") }}
           </p>
 
           <div class="celebration__actions">
             <button type="button" class="btn btn--outline" @click="emit('close')">
-              Amém
+              {{ tComputed("celebration.amen") }}
             </button>
             <button type="button" class="btn btn--primary" @click="handleNext">
               {{ nextLabel }}

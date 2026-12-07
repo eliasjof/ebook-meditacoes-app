@@ -32,12 +32,14 @@ import {
   totalMinutes,
   updateSettings
 } from "../composables/useAppState";
-import { getWeek, meditations } from "../data";
+import { getWeek, getMeditations } from "../data";
 import { formatShortDate, greeting } from "../utils/date";
 import { showToast } from "../composables/useToast";
+import { useI18n } from "../composables/useI18n";
 import type { Meditation } from "../types";
 
 const router = useRouter();
+const { tComputed, t } = useI18n();
 
 const entry = computed(() => featuredEntry.value);
 const week = computed(() => getWeek(entry.value.week));
@@ -49,20 +51,21 @@ const secondaryToday = computed(() => todayEntries.value.slice(1));
 const isDark = computed(() => resolvedTheme.value === "dark");
 
 const featuredIndex = computed(() =>
-  meditations.findIndex((item) => item.id === entry.value.id)
+  getMeditations().findIndex((item) => item.id === entry.value.id)
 );
 
 const upcoming = computed(() => {
-  const next = meditations.slice(featuredIndex.value + 1, featuredIndex.value + 4);
+  const allMeditations = getMeditations();
+  const next = allMeditations.slice(featuredIndex.value + 1, featuredIndex.value + 4);
   if (next.length) return next;
-  return meditations.slice(-3);
+  return allMeditations.slice(-3);
 });
 
 const ctaLabel = computed(() => {
   if (!unlocked.value) {
-    return wait.value === 1 ? "Abre amanhã" : `Abre em ${wait.value} dias`;
+    return wait.value === 1 ? tComputed("common.tomorrow").value : `${tComputed("common.in").value} ${wait.value} ${tComputed("common.days").value}`;
   }
-  return completed.value ? "Reler encontro" : "Começar encontro";
+  return completed.value ? tComputed("meditation.reread").value : tComputed("meditation.start").value;
 });
 
 function toggleTheme() {
@@ -73,8 +76,8 @@ function openFeatured() {
   if (!unlocked.value) {
     showToast(
       wait.value === 1
-        ? "Este encontro abre amanhã."
-        : `Este encontro abre em ${wait.value} dias.`
+        ? tComputed("common.opens_tomorrow").value
+        : `${tComputed("common.opens_in").value} ${wait.value} ${tComputed("common.days").value}.`
     );
     return;
   }
@@ -85,7 +88,7 @@ function openEntry(item: Meditation) {
   if (!isUnlocked(item)) {
     const days = daysUntil(item);
     showToast(
-      days === 1 ? "Este encontro abre amanhã." : `Este encontro abre em ${days} dias.`
+      days === 1 ? tComputed("common.opens_tomorrow").value : `${tComputed("common.opens_in").value} ${days} ${tComputed("common.days").value}.`
     );
     return;
   }
@@ -100,13 +103,13 @@ function openEntry(item: Meditation) {
         <LogoMark :size="42" />
         <div class="brand__text">
           <span class="brand__name">CMV Meditações</span>
-          <span class="brand__tag">Advento &amp; Natal</span>
+          <span class="brand__tag">{{ tComputed("home.brand_tag") }}</span>
         </div>
       </div>
       <button
         type="button"
         class="icon-btn"
-        :aria-label="isDark ? 'Ativar tema claro' : 'Ativar tema escuro'"
+        :aria-label="isDark ? tComputed('common.theme_light').value : tComputed('common.theme_dark').value"
         @click="toggleTheme"
       >
         <Sun v-if="isDark" :size="19" />
@@ -115,14 +118,13 @@ function openEntry(item: Meditation) {
     </header>
 
     <section class="greeting">
-      <p class="eyebrow">Advento 2026 · Ano B</p>
+      <p class="eyebrow">{{ tComputed("home.advent_year") }}</p>
       <h1 class="display greeting__title">
         {{ greeting() }},<br />
         <em>{{ displayName }}.</em>
       </h1>
       <p class="greeting__sub">
-        Um pequeno encontro para hoje. Respire, abra o coração e deixe a Palavra
-        encontrar você.
+        {{ tComputed("home.greeting_sub") }}
       </p>
     </section>
 
@@ -137,7 +139,7 @@ function openEntry(item: Meditation) {
         <div class="today-card__top">
           <span class="chip chip--glass">
             <Sparkles :size="12" />
-            {{ today ? "Hoje" : "Em destaque" }}
+            {{ today ? tComputed("nav.today") : tComputed("today.featured") }}
           </span>
           <span class="chip chip--glass">
             <Clock :size="12" />
@@ -146,7 +148,7 @@ function openEntry(item: Meditation) {
         </div>
         <div class="today-card__content">
           <p class="today-card__date">
-            {{ entry.weekday }}, {{ formatShortDate(entry.date) }} · Semana
+            {{ entry.weekday }}, {{ formatShortDate(entry.date) }} · {{ t("journey.week") }}
             {{ entry.week }}
           </p>
           <h2 id="today-title" class="display today-card__title">
@@ -162,18 +164,18 @@ function openEntry(item: Meditation) {
             :progress="completed ? 1 : completionPercent / 100"
             :size="56"
             :stroke="4"
-            label="Progresso da jornada"
+            :label="tComputed('journey.progress_path')"
           >
             <Check v-if="completed" :size="21" />
             <strong v-else>{{ completedCount }}<small>/30</small></strong>
           </ProgressRing>
           <div class="today-card__progress-text">
-            <strong>{{ completed ? "Encontro concluído" : "Sua jornada" }}</strong>
+            <strong>{{ completed ? tComputed("meditation.completed") : tComputed("journey.journey") }}</strong>
             <span v-if="completed">
-              Você já rezou este encontro. Pode voltar sempre.
+              {{ tComputed("meditation.already_prayed") }}
             </span>
             <span v-else>
-              {{ completedCount }} de 30 encontros · {{ completionPercent }}%
+              {{ completedCount }} {{ t("common.out_of") }} 30 {{ t("profile.meetings") }} · {{ completionPercent }}%
             </span>
           </div>
         </div>
@@ -199,7 +201,7 @@ function openEntry(item: Meditation) {
       >
         <span class="secondary-today__icon"><BookOpen :size="17" /></span>
         <span class="secondary-today__body">
-          <span class="eyebrow">Também hoje</span>
+          <span class="eyebrow">{{ tComputed("today.also_today") }}</span>
           <strong>{{ item.title }}</strong>
           <span>{{ item.gospelRef }} · {{ item.minutes }} min</span>
         </span>
@@ -207,21 +209,21 @@ function openEntry(item: Meditation) {
       </button>
     </div>
 
-    <section class="stats" aria-label="Resumo da jornada">
+    <section class="stats" :aria-label="tComputed('journey.summary').value">
       <div class="stat card">
         <span class="stat__icon stat__icon--gold"><BookOpen :size="17" /></span>
         <strong>{{ completedCount }}<small>/30</small></strong>
-        <span>Encontros</span>
+        <span>{{ tComputed("profile.meetings") }}</span>
       </div>
       <div class="stat card">
         <span class="stat__icon stat__icon--rose"><Flame :size="17" /></span>
-        <strong>{{ streak }}<small> dias</small></strong>
-        <span>Sequência</span>
+        <strong>{{ streak }}<small> {{ tComputed("profile.days_streak") }}</small></strong>
+        <span>{{ tComputed("profile.days_streak") }}</span>
       </div>
       <div class="stat card">
         <span class="stat__icon stat__icon--sage"><Clock :size="17" /></span>
         <strong>{{ totalMinutes }}<small> min</small></strong>
-        <span>Em oração</span>
+        <span>{{ tComputed("progress.total_minutes") }}</span>
       </div>
     </section>
 
@@ -230,11 +232,11 @@ function openEntry(item: Meditation) {
     <section class="next-section mt-24">
       <div class="section-head">
         <div>
-          <p class="eyebrow">Continue</p>
-          <h2 class="section-title">Próximos encontros</h2>
+          <p class="eyebrow">{{ tComputed("common.continue") }}</p>
+          <h2 class="section-title">{{ tComputed("journey.next_meetings") }}</h2>
         </div>
         <RouterLink to="/caminho" class="text-link">
-          Ver todos <ChevronRight :size="14" />
+          {{ tComputed("common.see_all") }} <ChevronRight :size="14" />
         </RouterLink>
       </div>
       <div class="next-list card">
@@ -249,14 +251,14 @@ function openEntry(item: Meditation) {
 
     <section class="quote-card card mt-24">
       <span class="quote-card__mark" aria-hidden="true">“</span>
-      <p class="quote-card__eyebrow">Para guardar no coração</p>
+      <p class="quote-card__eyebrow">{{ tComputed("meditation.for_heart") }}</p>
       <blockquote class="quote-card__text">
         {{ entry.excerpt }}
       </blockquote>
       <div class="quote-card__foot">
         <span class="quote-card__source">{{ entry.gospelRef }}</span>
         <button type="button" class="text-link" @click="openFeatured">
-          Ler meditação <ArrowRight :size="14" />
+          {{ tComputed("meditation.read_meditation") }} <ArrowRight :size="14" />
         </button>
       </div>
     </section>
@@ -264,9 +266,9 @@ function openEntry(item: Meditation) {
     <RouterLink to="/guia" class="guide-card card mt-24">
       <span class="guide-card__icon"><Headphones :size="20" /></span>
       <span class="guide-card__body">
-        <span class="eyebrow">Novo por aqui?</span>
-        <strong>Conheça o método de Santo Inácio</strong>
-        <span>Dez passos simples para rezar com o coração inteiro.</span>
+        <span class="eyebrow">{{ tComputed("guide.new_here") }}</span>
+        <strong>{{ tComputed("guide.ignatian_method") }}</strong>
+        <span>{{ tComputed("guide.ten_steps") }}</span>
       </span>
       <ChevronRight :size="19" />
     </RouterLink>
@@ -274,8 +276,7 @@ function openEntry(item: Meditation) {
     <footer class="home-footer">
       <LogoMark :size="28" muted />
       <p>
-        Conteúdo original da <strong>Comunidade Missionária de Villaregia</strong>.
-        Leitura, áudio e progresso neste aplicativo.
+        {{ tComputed("home.footer") }}
       </p>
     </footer>
   </main>

@@ -1,14 +1,18 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref, computed } from "vue";
 import { useRouter } from "vue-router";
-import { ArrowRight, BookOpen, Headphones, Sparkles } from "lucide-vue-next";
+import { ArrowRight, BookOpen, Headphones, Sparkles, Globe } from "lucide-vue-next";
 import LogoMark from "../components/LogoMark.vue";
-import { setProfile } from "../composables/useAppState";
+import { setProfile, setLanguage } from "../composables/useAppState";
+import { useI18n } from "../composables/useI18n";
 
 const router = useRouter();
+const { tComputed, t } = useI18n();
 const name = ref("");
+const language = ref<"pt" | "it">("pt");
 
-function start(withName = true) {
+async function start(withName = true) {
+  await setLanguage(language.value);
   setProfile({
     name: withName ? name.value.trim().slice(0, 40) : "",
     onboarded: true
@@ -29,53 +33,77 @@ function start(withName = true) {
         <LogoMark :size="46" />
         <div>
           <span class="welcome__brand-name">CMV Meditações</span>
-          <span class="welcome__brand-tag">Comunidade Missionária de Villaregia</span>
+          <span class="welcome__brand-tag">{{ tComputed("welcome.brand_tag") }}</span>
         </div>
       </header>
 
       <section class="welcome__hero">
         <p class="welcome__eyebrow">
-          <Sparkles :size="13" /> Advento &amp; Natal 2026
+          <Sparkles :size="13" /> {{ tComputed("welcome.season") }}
         </p>
         <h1 class="welcome__title">
-          Deus vem<br />
-          <em>ao seu encontro.</em>
+          {{ tComputed("welcome.title") }}
         </h1>
         <p class="welcome__subtitle">
-          Trinta meditações diárias para caminhar do Advento ao Natal, com
-          leitura, áudio e um pequeno progresso a cada dia.
+          {{ tComputed("welcome.subtitle") }}
         </p>
       </section>
 
       <section class="welcome__card">
         <div class="welcome__features">
-          <span><BookOpen :size="15" /> 30 encontros</span>
-          <span><Headphones :size="15" /> Áudio</span>
-          <span><Sparkles :size="15" /> Progresso</span>
+          <span><BookOpen :size="15" /> {{ tComputed("welcome.features_meetings") }}</span>
+          <span><Headphones :size="15" /> {{ tComputed("welcome.features_audio") }}</span>
+          <span><Sparkles :size="15" /> {{ tComputed("welcome.features_progress") }}</span>
+        </div>
+
+        <div class="welcome__language">
+          <label for="welcome-lang" class="welcome__lang-label">
+            <Globe :size="14" /> {{ tComputed("welcome.language") }}
+          </label>
+          <div class="welcome__lang-options">
+            <button
+              type="button"
+              class="welcome__lang-btn"
+              :class="{ 'is-active': language === 'pt' }"
+              @click="language = 'pt'"
+            >
+              <span class="welcome__lang-flag">🇧🇷</span>
+              <span>{{ tComputed("profile.language_pt") }}</span>
+            </button>
+            <button
+              type="button"
+              class="welcome__lang-btn"
+              :class="{ 'is-active': language === 'it' }"
+              @click="language = 'it'"
+            >
+              <span class="welcome__lang-flag">🇮🇹</span>
+              <span>{{ tComputed("profile.language_it") }}</span>
+            </button>
+          </div>
         </div>
 
         <form class="welcome__form" @submit.prevent="start(true)">
-          <label for="welcome-name">Como podemos chamar você?</label>
+          <label for="welcome-name">{{ tComputed("welcome.name_label") }}</label>
           <div class="welcome__input-row">
             <input
               id="welcome-name"
               v-model="name"
               class="welcome__input"
               maxlength="40"
-              placeholder="Seu nome (opcional)"
+              :placeholder="t('welcome.name_placeholder')"
               autocomplete="given-name"
             />
-            <button type="submit" class="welcome__submit" aria-label="Começar">
+            <button type="submit" class="welcome__submit" :aria-label="t('welcome.start')">
               <ArrowRight :size="21" />
             </button>
           </div>
           <button type="button" class="welcome__skip" @click="start(false)">
-            Explorar sem nome
+            {{ tComputed("welcome.skip") }}
           </button>
         </form>
 
         <p class="welcome__note">
-          Conteúdo original em italiano · interface em português
+          {{ tComputed("welcome.note") }}
         </p>
       </section>
     </div>
@@ -294,5 +322,56 @@ function start(withName = true) {
   font-size: 0.56rem;
   letter-spacing: 0.03em;
   text-align: center;
+}
+
+.welcome__language {
+  margin-bottom: 16px;
+}
+
+.welcome__lang-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: rgba(247, 241, 229, 0.66);
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+
+.welcome__lang-options {
+  display: flex;
+  gap: 8px;
+}
+
+.welcome__lang-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border: 1px solid rgba(247, 241, 229, 0.16);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(247, 241, 229, 0.72);
+  font-size: 0.8rem;
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+
+.welcome__lang-btn:hover {
+  border-color: rgba(247, 241, 229, 0.3);
+  background: rgba(255, 255, 255, 0.1);
+  color: #f7f1e5;
+}
+
+.welcome__lang-btn.is-active {
+  border-color: #c9a45c;
+  background: linear-gradient(135deg, rgba(201, 164, 92, 0.2), rgba(185, 141, 67, 0.2));
+  color: #f0d9a4;
+}
+
+.welcome__lang-flag {
+  font-size: 1.1rem;
 }
 </style>

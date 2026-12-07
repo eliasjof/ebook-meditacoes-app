@@ -32,7 +32,7 @@ const isPrayer = computed(
         <h2 :id="`heading-${section.slug}`" class="reading-section__label">
           {{ section.label }}
         </h2>
-        <p class="reading-section__italian">{{ section.title }}</p>
+        <p v-if="section.title !== section.label" class="reading-section__italian">{{ section.title }}</p>
       </div>
       <span v-if="isGospel && gospelRef" class="chip chip--gold reading-section__ref">
         {{ gospelRef }}

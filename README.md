@@ -9,16 +9,19 @@ com Vue 3, Vite e TypeScript. O conteúdo diário vem do livreto
 - **30 meditações diárias**, de 29 de novembro a 27 de dezembro de 2026,
   incluindo as duas Missas do Natal.
 - **Leitura em voz alta** com a API de síntese de voz do navegador, voz
-  italiana quando disponível e controles de trecho, pausa e velocidade.
+  italiana/portuguesa quando disponível e controles de trecho, pausa e velocidade.
 - **Progresso gamificado**: sequência de dias, coroa do Advento, calendário,
   medalhas e celebração ao concluir cada encontro.
 - **Modo livre** para abrir encontros futuros, além do bloqueio normal por data.
 - **Favoritos**, tamanho de texto, tema claro/escuro/sistema e preferências de
   áudio.
+- **Suporte a idiomas**: Português e Italiano — escolha na tela de boas-vindas
+  ou altere depois no Perfil. O conteúdo das meditações e o áudio se adaptam ao
+  idioma selecionado.
 - **PWA instalável** e funcionamento offline após o primeiro acesso.
 
-Toda a interface está em português. O texto das meditações permanece no
-italiano original.
+A interface está disponível em português e italiano. O conteúdo das meditações
+inclui o texto original em italiano e a versão traduzida em português.
 
 ## Rodando o projeto
 
@@ -48,16 +51,22 @@ npm run type-check
 
 ## Conteúdo
 
-O arquivo `src/data/meditations.json` é gerado a partir do PDF por
-`scripts/extract-content.py`. Para regerar o conteúdo é preciso ter o
-`pdftotext` (Poppler) disponível no `PATH`:
+O aplicativo suporta dois idiomas, cada um com seu próprio arquivo de meditações:
+
+- **Italiano** (`src/data/meditations.json`): gerado a partir de
+  `ebook/ebook_Avvento_26_it.pdf` pelo script `scripts/extract-content.py`.
+- **Português** (`src/data/meditations_pt.json`): gerado a partir de
+  `ebook/ebook_Avvento_26_pt.pdf` pelo script `scripts/extract-content-pt.py`.
+
+Para regerar o conteúdo é preciso ter o `pdftotext` (Poppler) disponível no `PATH`:
 
 ```bash
-npm run extract
+npm run extract        # italiano
+npm run extract:pt     # português
 ```
 
-O script remove cabeçalhos e números de página, recompõe parágrafos quebrados
-entre páginas, separa as dez seções de cada meditação e descarta as páginas
+Os scripts removem cabeçalhos e números de página, recompõem parágrafos quebrados
+entre páginas, separam as dez seções de cada meditação e descartam as páginas
 institucionais que vêm depois do último dia.
 
 As artes das semanas foram extraídas do próprio PDF e convertidas para WebP em
