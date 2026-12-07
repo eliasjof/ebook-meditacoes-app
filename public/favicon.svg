@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="CMV Meditações">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="38%" r="75%">
+      <stop offset="0" stop-color="#1d3566"/>
+      <stop offset="0.55" stop-color="#0d1d3d"/>
+      <stop offset="1" stop-color="#071226"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f0d9a4"/>
+      <stop offset="0.45" stop-color="#c9a45c"/>
+      <stop offset="1" stop-color="#9b7636"/>
+    </linearGradient>
+    <linearGradient id="flame" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff7e3"/>
+      <stop offset="0.55" stop-color="#f2cf86"/>
+      <stop offset="1" stop-color="#c98a3f"/>
+    </linearGradient>
+    <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="10" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+
+  <!-- halo -->
+  <circle cx="256" cy="238" r="150" fill="none" stroke="url(#gold)" stroke-width="2" opacity="0.35"/>
+  <circle cx="256" cy="238" r="132" fill="none" stroke="url(#gold)" stroke-width="1" opacity="0.22"/>
+
+  <!-- chapel arch -->
+  <path d="M166 322V236c0-50 40-90 90-90s90 40 90 90v86" fill="none" stroke="url(#gold)" stroke-width="6" stroke-linecap="round"/>
+  <path d="M166 322h180" fill="none" stroke="url(#gold)" stroke-width="6" stroke-linecap="round"/>
+
+  <!-- flame / prayer -->
+  <path d="M256 172c19 27 32 47 32 66 0 20-14 34-32 34s-32-14-32-34c0-12 6-24 15-37 3 12 8 19 15 25-1-19 0-35 2-54Z"
+        fill="url(#flame)" filter="url(#glow)"/>
+  <path d="M256 198c9 14 15 25 15 36 0 11-7 19-15 19s-15-8-15-19c0-6 2-12 6-19 2 6 5 10 9 13-1-10 0-19 0-30Z"
+        fill="#fffaf0" opacity="0.9"/>
+
+  <!-- star -->
+  <path d="M256 92l4.5 12.5L273 109l-12.5 4.5L256 126l-4.5-12.5L239 109l12.5-4.5L256 92Z" fill="url(#gold)"/>
+
+  <!-- wordmark -->
+  <text x="256" y="382" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif"
+        font-size="58" letter-spacing="10" fill="#f7f1e5">CMV</text>
+  <text x="256" y="414" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif"
+        font-size="15" letter-spacing="5.5" fill="#c9a45c">MEDITAÇÕES</text>
+</svg>

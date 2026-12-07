@@ -1,0 +1,101 @@
+export type ParagraphKind = "text" | "quote" | "reflection";
+
+export interface Paragraph {
+  kind: ParagraphKind;
+  text: string;
+}
+
+export interface MeditationSection {
+  number: number;
+  slug: string;
+  title: string;
+  label: string;
+  paragraphs: Paragraph[];
+  list?: string[];
+}
+
+export interface Meditation {
+  id: string;
+  date: string;
+  weekday: string;
+  day: number;
+  month: number;
+  dateLabel: string;
+  title: string;
+  week: number;
+  season: "advento" | "natal";
+  gospelRef: string;
+  excerpt: string;
+  minutes: number;
+  words: number;
+  sections: MeditationSection[];
+}
+
+export interface WeekInfo {
+  number: number;
+  title: string;
+  titlePt: string;
+  artwork: string;
+  artworkTitle: string;
+  artist: string;
+  description: string;
+}
+
+export interface SourceInfo {
+  title: string;
+  subtitle: string;
+  publisher: string;
+  copyright: string;
+  website: string;
+  pdf: string;
+}
+
+export type ThemeMode = "system" | "light" | "dark";
+
+export interface Settings {
+  theme: ThemeMode;
+  fontScale: number;
+  speechRate: number;
+  voiceURI: string;
+  autoCompleteListen: boolean;
+  freeMode: boolean;
+}
+
+export interface CompletionRecord {
+  readAt?: string;
+  listenedAt?: string;
+  completedAt: string;
+  lastMode: "read" | "listen";
+}
+
+export interface Profile {
+  name: string;
+  onboarded: boolean;
+}
+
+export interface AppState {
+  version: number;
+  profile: Profile;
+  settings: Settings;
+  progress: Record<string, CompletionRecord>;
+  bookmarks: string[];
+}
+
+export interface BadgeDefinition {
+  id: string;
+  title: string;
+  description: string;
+  icon: string;
+  tone: "gold" | "blue" | "rose" | "sage";
+  progress?: () => string;
+  unlocked: () => boolean;
+}
+
+export interface SpeechChunk {
+  id: string;
+  sectionSlug: string;
+  sectionTitle: string;
+  sectionLabel: string;
+  text: string;
+  kind: "heading" | "body" | "quote" | "list";
+}

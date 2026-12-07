@@ -1,0 +1,272 @@
+<script setup lang="ts">
+import { computed } from "vue";
+import { weekProgress, completedCount, currentWeek } from "../composables/useAppState";
+import { weeks } from "../data";
+
+const candles = computed(() =>
+  weeks
+    .filter((week) => week.number <= 4)
+    .map((week) => {
+      const progress = weekProgress.value.find(
+        (item) => item.week === week.number
+      );
+      return {
+        ...week,
+        completed: progress?.completed ?? 0,
+        total: progress?.total ?? 0,
+        percent: progress?.percent ?? 0,
+        complete: progress?.complete ?? false,
+        current: currentWeek.value === week.number
+      };
+    })
+);
+
+const roman = ["I", "II", "III", "IV"];
+</script>
+
+<template>
+  <section class="wreath-card card" aria-labelledby="wreath-title">
+    <div class="wreath-card__head">
+      <div>
+        <p class="eyebrow">Advento 2026</p>
+        <h2 id="wreath-title" class="section-title">Coroa do Advento</h2>
+      </div>
+      <RouterLink to="/progresso" class="chip chip--gold">
+        {{ completedCount }}/30
+      </RouterLink>
+    </div>
+
+    <div class="wreath" aria-label="Quatro velas do Advento">
+      <div class="wreath__base" aria-hidden="true" />
+      <div
+        v-for="(candle, index) in candles"
+        :key="candle.number"
+        class="candle-wrap"
+        :class="{ 'is-current': candle.current, 'is-complete': candle.complete }"
+      >
+        <div class="candle">
+          <span v-if="candle.complete" class="candle__flame" aria-hidden="true" />
+          <span v-else-if="candle.current && candle.percent > 0" class="candle__ember" aria-hidden="true" />
+          <span class="candle__wick" aria-hidden="true" />
+          <span class="candle__body" aria-hidden="true">
+            <span class="candle__wax" />
+            <span class="candle__progress" :style="{ height: `${candle.percent}%` }" />
+          </span>
+        </div>
+        <span class="candle__label">{{ roman[index] }}</span>
+        <span class="candle__count">{{ candle.completed }}/{{ candle.total }}</span>
+      </div>
+    </div>
+
+    <div class="wreath-card__foot">
+      <div class="wreath-card__track">
+        <span :style="{ width: `${Math.round((completedCount / 30) * 100)}%` }" />
+      </div>
+      <p class="small muted">
+        <strong>{{ completedCount }}</strong> de 30 encontros concluídos
+      </p>
+    </div>
+  </section>
+</template>
+
+<style scoped>
+.wreath-card {
+  padding: 20px;
+  overflow: hidden;
+}
+
+.wreath-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.wreath-card__head .section-title {
+  margin-top: 3px;
+}
+
+.wreath {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: clamp(20px, 8vw, 42px);
+  height: 190px;
+  margin: 10px 0 4px;
+  padding: 0 8px 24px;
+}
+
+.wreath__base {
+  position: absolute;
+  right: 2%;
+  bottom: 8px;
+  left: 2%;
+  height: 100px;
+  border-radius: 50%;
+  background:
+    radial-gradient(ellipse at center, transparent 0 38%, rgba(58, 84, 63, 0.18) 39% 43%, transparent 44%),
+    radial-gradient(ellipse at center, transparent 0 54%, #3e5b46 55% 62%, #2e4635 63% 74%, transparent 75%);
+  opacity: 0.9;
+  filter: drop-shadow(0 8px 12px rgba(20, 30, 20, 0.18));
+}
+
+[data-theme="dark"] .wreath__base {
+  background:
+    radial-gradient(ellipse at center, transparent 0 38%, rgba(132, 168, 137, 0.15) 39% 43%, transparent 44%),
+    radial-gradient(ellipse at center, transparent 0 54%, #355440 55% 62%, #223b2b 63% 74%, transparent 75%);
+}
+
+.candle-wrap {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.candle {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 122px;
+  padding-top: 14px;
+}
+
+.candle__body {
+  position: relative;
+  display: block;
+  width: 24px;
+  height: 88px;
+  overflow: hidden;
+  border-radius: 8px 8px 4px 4px;
+  background: linear-gradient(90deg, #e5d5b8, #fff8e9 40%, #e7d8bd);
+  box-shadow:
+    inset -4px 0 8px rgba(120, 94, 55, 0.12),
+    0 4px 10px rgba(40, 30, 15, 0.12);
+}
+
+[data-theme="dark"] .candle__body {
+  background: linear-gradient(90deg, #cbb98f, #f7edd7 40%, #cdbb94);
+}
+
+.candle__wax {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.35), transparent 40%);
+}
+
+.candle__progress {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background: linear-gradient(180deg, rgba(201, 164, 92, 0.65), rgba(169, 127, 55, 0.85));
+  transition: height 700ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.candle__wick {
+  position: relative;
+  z-index: 2;
+  width: 2px;
+  height: 9px;
+  margin-bottom: -1px;
+  border-radius: 2px;
+  background: #3b2b1c;
+}
+
+.candle__flame,
+.candle__ember {
+  position: absolute;
+  z-index: 3;
+  top: -10px;
+  left: 50%;
+  width: 16px;
+  height: 24px;
+  transform: translateX(-50%);
+  border-radius: 50% 50% 50% 50% / 65% 65% 35% 35%;
+  background: radial-gradient(circle at 50% 70%, #fff9e6 0 22%, #f5cf7d 45%, #d5913d 72%, transparent 74%);
+  filter: drop-shadow(0 0 9px rgba(232, 178, 84, 0.75));
+  animation: flicker 2.8s ease-in-out infinite;
+}
+
+.candle__ember {
+  top: 2px;
+  width: 9px;
+  height: 13px;
+  opacity: 0.65;
+  animation-duration: 4s;
+}
+
+.candle__label {
+  color: var(--muted);
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
+.candle__count {
+  color: var(--muted);
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.candle-wrap.is-current .candle__body {
+  box-shadow:
+    0 0 0 1px rgba(201, 164, 92, 0.55),
+    0 0 22px rgba(201, 164, 92, 0.24),
+    0 4px 10px rgba(40, 30, 15, 0.12);
+}
+
+.candle-wrap.is-complete .candle__label {
+  color: var(--gold);
+}
+
+.wreath-card__foot {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.wreath-card__foot p {
+  text-align: center;
+}
+
+.wreath-card__foot strong {
+  color: var(--gold);
+}
+
+.wreath-card__track {
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--surface-2);
+}
+
+.wreath-card__track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--gold-bright), var(--gold));
+  transition: width 700ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes flicker {
+  0%,
+  100% {
+    transform: translateX(-50%) scale(1) rotate(-1deg);
+  }
+  35% {
+    transform: translateX(-50%) scale(1.06, 0.96) rotate(2deg);
+  }
+  65% {
+    transform: translateX(-50%) scale(0.96, 1.04) rotate(-2deg);
+  }
+}
+</style>
