@@ -5,7 +5,7 @@
   "type": "module",
   "description": "CMV Meditações — um aplicativo católico de oração para o Advento e o Natal 2026, com suporte a Português e Italiano.",
   "engines": {
-    "node": "22.x"
+    "node": "26.x"
   },
   "scripts": {
     "dev": "vite",

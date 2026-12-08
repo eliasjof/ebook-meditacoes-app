@@ -25,7 +25,7 @@ inclui o texto original em italiano e a versão traduzida em português.
 
 ## Rodando o projeto
 
-Requisitos: Node.js 20 ou superior.
+Requisitos: Node.js 26.x (LTS).
 
 ```bash
 npm install

@@ -11,6 +11,7 @@ import {
   Clock,
   Focus,
   Headphones,
+  Home,
   Lock,
   Minus,
   Play,
@@ -18,6 +19,7 @@ import {
   Share2,
   Sparkles,
   Square,
+  Trophy,
   Volume2
 } from "lucide-vue-next";
 import SectionBlock from "../components/SectionBlock.vue";
@@ -506,17 +508,24 @@ onBeforeUnmount(() => {
         </div>
 
         <div class="completion-card__actions">
-          <template v-if="!readDone">
-            <button type="button" class="btn btn--primary" @click="complete('read')">
-              <Check :size="16" /> {{ tComputed("meditation.complete_read") }}
-            </button>
-          </template>
-          <template v-else-if="!listenDone">
-            <button type="button" class="btn btn--primary" @click="listen">
-              <Headphones :size="16" /> {{ tComputed("meditation.listen_complete") }}
-            </button>
-          </template>
-          <template v-else>
+          <button
+            v-if="!readDone"
+            type="button"
+            class="btn btn--primary"
+            @click="complete('read')"
+          >
+            <Check :size="16" /> {{ tComputed("meditation.complete_read") }}
+          </button>
+          <button
+            v-if="!listenDone"
+            type="button"
+            class="btn"
+            :class="readDone ? 'btn--primary' : 'btn--outline'"
+            @click="complete('listen')"
+          >
+            <Headphones :size="16" /> {{ tComputed("meditation.listen_complete") }}
+          </button>
+          <template v-if="readDone && listenDone">
             <button type="button" class="btn btn--primary" @click="scrollToTop">
               <BookOpen :size="16" /> {{ tComputed("meditation.reread_short") }}
             </button>
@@ -524,6 +533,15 @@ onBeforeUnmount(() => {
               <Headphones :size="16" /> {{ tComputed("meditation.listen_again") }}
             </button>
           </template>
+        </div>
+
+        <div class="completion-card__nav">
+          <RouterLink to="/" class="btn btn--outline">
+            <Home :size="16" /> {{ tComputed("meditation.back_home") }}
+          </RouterLink>
+          <RouterLink to="/progresso" class="btn btn--outline">
+            <Trophy :size="16" /> {{ tComputed("meditation.see_progress") }}
+          </RouterLink>
         </div>
 
         <button v-if="completed" type="button" class="completion-card__undo" @click="undoCompletion">
@@ -1078,6 +1096,16 @@ onBeforeUnmount(() => {
   margin-top: 16px;
 }
 
+.completion-card__nav {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  gap: 7px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
 .completion-card__undo {
   margin-top: 12px;
   padding: 4px;
@@ -1164,11 +1192,13 @@ onBeforeUnmount(() => {
 }
 
 @media (min-width: 600px) {
-  .completion-card__actions {
+  .completion-card__actions,
+  .completion-card__nav {
     flex-direction: row;
     justify-content: center;
   }
-  .completion-card__actions .btn {
+  .completion-card__actions .btn,
+  .completion-card__nav .btn {
     min-width: 170px;
   }
 }
