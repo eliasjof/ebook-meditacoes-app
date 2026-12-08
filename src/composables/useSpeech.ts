@@ -162,6 +162,8 @@ function splitText(text: string, maxLength = 230): string[] {
   return result;
 }
 
+const SPEAKABLE_TEXT = /[\p{L}\p{N}]/u;
+
 export function buildSpeechChunks(entry: Meditation): SpeechChunk[] {
   const result: SpeechChunk[] = [];
   result.push({
@@ -185,6 +187,9 @@ export function buildSpeechChunks(entry: Meditation): SpeechChunk[] {
 
     section.paragraphs.forEach((paragraph, paragraphIndex) => {
       splitText(paragraph.text).forEach((piece, pieceIndex) => {
+        // Pieces made only of punctuation/quotes have no recorded audio and
+        // nothing to speak; keep their index so the remaining ids stay stable.
+        if (!SPEAKABLE_TEXT.test(piece)) return;
         result.push({
           id: `section-${section.slug}-p-${paragraphIndex}-${pieceIndex}`,
           sectionSlug: section.slug,
@@ -198,6 +203,7 @@ export function buildSpeechChunks(entry: Meditation): SpeechChunk[] {
 
     (section.list ?? []).forEach((item, itemIndex) => {
       splitText(item).forEach((piece, pieceIndex) => {
+        if (!SPEAKABLE_TEXT.test(piece)) return;
         result.push({
           id: `section-${section.slug}-list-${itemIndex}-${pieceIndex}`,
           sectionSlug: section.slug,

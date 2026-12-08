@@ -91,7 +91,7 @@ def build_chunks_for_lang(day: dict, lang: str) -> list[dict]:
             "out_path": OUTPUT_DIR / lang / day_id / f"{c['id']}.mp3",
         }
         for c in chunks
-        if c["text"].strip()
+        if c["text"].strip() and re.search(r"\w", c["text"], re.UNICODE)
     ]
 
 

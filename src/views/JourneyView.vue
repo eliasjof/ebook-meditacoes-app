@@ -139,7 +139,7 @@ function toggleFreeMode() {
         </div>
         <div class="week-head__body">
           <p class="eyebrow">
-            {{ week.number === 5 ? tComputed("journey.christmas") : `${tComputed("journey.week")} ${week.number}` }}
+            {{ week.number === 5 ? tComputed("journey.christmas") : `${t("journey.week")} ${week.number}` }}
           </p>
           <h2 class="display week-head__title">{{ week.title }}</h2>
           <p class="week-head__sub">{{ week.titlePt }}</p>
@@ -152,7 +152,7 @@ function toggleFreeMode() {
           :progress="(getWeekProgress(week.number).percent ?? 0) / 100"
           :size="52"
           :stroke="4"
-          :label="`${tComputed('journey.week_progress')} ${week.number}`"
+          :label="`${t('journey.week_progress')} ${week.number}`"
         >
           <Check
             v-if="getWeekProgress(week.number).complete"

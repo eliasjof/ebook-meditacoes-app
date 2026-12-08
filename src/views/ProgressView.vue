@@ -173,7 +173,7 @@ function isSecondChristmas(entry: Meditation): boolean {
         <div v-for="week in weeks" :key="week.number" class="calendar-week">
           <div class="calendar-week__head">
             <span>
-              {{ week.number === 5 ? tComputed("journey.christmas") : `${tComputed("journey.week")} ${week.number}` }}
+              {{ week.number === 5 ? tComputed("journey.christmas") : `${t("journey.week")} ${week.number}` }}
             </span>
             <span class="calendar-week__bar">
               <i
