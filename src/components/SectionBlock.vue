@@ -1,22 +1,52 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { Check, Quote } from "lucide-vue-next";
-import type { MeditationSection } from "../types";
+import { Check, Quote, Square, Volume2 } from "lucide-vue-next";
+import type { Meditation, MeditationSection } from "../types";
+import { useSpeech } from "../composables/useSpeech";
+import { useI18n } from "../composables/useI18n";
 
 const props = defineProps<{
   section: MeditationSection;
+  entry: Meditation;
   gospelRef?: string;
 }>();
 
-const isGospel = computed(() => props.section.slug === "evangelho");
-const isMeditation = computed(() => props.section.slug === "meditacao");
-const isProposal = computed(() => props.section.slug === "proposito");
+const { t } = useI18n();
+const { active, playing, currentChunk, startSpeech, stopSpeech, buildSpeechChunks } =
+  useSpeech();
+
+const isGospel = computed(() => props.section.slug === "gospel");
+const isMeditation = computed(() => props.section.slug === "meditation");
+const isProposal = computed(() => props.section.slug === "resolution");
 const isPrayer = computed(
   () =>
-    props.section.slug === "preparacao" ||
-    props.section.slug === "oracao" ||
-    props.section.slug === "intencao"
+    props.section.slug === "preparation" ||
+    props.section.slug === "closing_prayer" ||
+    props.section.slug === "missionary_intention"
 );
+
+const isThisSectionPlaying = computed(
+  () =>
+    active.value &&
+    playing.value &&
+    currentChunk.value?.sectionSlug === props.section.slug
+);
+
+const sectionChunks = computed(() =>
+  buildSpeechChunks(props.entry).filter(
+    (chunk) => chunk.sectionSlug === props.section.slug
+  )
+);
+
+function toggleSectionAudio() {
+  if (isThisSectionPlaying.value) {
+    stopSpeech();
+    return;
+  }
+  const chunks = sectionChunks.value;
+  if (!chunks.length) return;
+  startSpeech(chunks, { dayId: props.entry.id });
+}
 </script>
 
 <template>
@@ -37,6 +67,16 @@ const isPrayer = computed(
       <span v-if="isGospel && gospelRef" class="chip chip--gold reading-section__ref">
         {{ gospelRef }}
       </span>
+      <button
+        type="button"
+        class="section-audio"
+        :class="{ 'is-playing': isThisSectionPlaying }"
+        :aria-label="isThisSectionPlaying ? t('section.stop') : t('section.listen')"
+        @click="toggleSectionAudio"
+      >
+        <Square v-if="isThisSectionPlaying" :size="11" fill="currentColor" />
+        <Volume2 v-else :size="15" />
+      </button>
     </header>
 
     <div v-if="isGospel" class="gospel-card">
@@ -164,6 +204,25 @@ const isPrayer = computed(
   max-width: 44%;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.section-audio {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  place-items: center;
+  border: 1px solid rgba(201, 164, 92, 0.35);
+  border-radius: 50%;
+  background: var(--gold-soft);
+  color: var(--gold);
+  transition: background 180ms ease, color 180ms ease;
+}
+
+.section-audio.is-playing {
+  border-color: transparent;
+  background: var(--gold);
+  color: #1b160d;
 }
 
 .reading-p {

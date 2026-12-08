@@ -59,13 +59,19 @@ function goBack() {
     <header class="about-hero">
       <LogoMark :size="54" />
       <p class="eyebrow">CMV Meditações</p>
-      <h1 class="display about-hero__title">{{ tComputed("about.hero_title") }}</h1>
+      <h1 class="display about-hero__title" v-html="tComputed('about.hero_title').value" />
       <p class="about-hero__sub">{{ tComputed("about.hero_subtitle") }}</p>
     </header>
 
     <section class="source-card card" aria-labelledby="source-title">
       <div class="source-card__cover">
-        <img src="/images/cover.webp" :alt="t('about.cover_alt')" loading="lazy" />
+        <img
+          src="/images/cover.webp"
+          :alt="t('about.cover_alt')"
+          width="360"
+          height="480"
+          decoding="async"
+        />
       </div>
       <div class="source-card__body">
         <p class="eyebrow">{{ tComputed("about.original_content") }}</p>
@@ -215,12 +221,16 @@ function goBack() {
 }
 
 .source-card__cover {
-  width: 40%;
-  flex: 0 0 40%;
+  position: relative;
+  width: 38%;
+  flex: 0 0 38%;
+  min-height: 190px;
   background: var(--surface-2);
 }
 
 .source-card__cover img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;

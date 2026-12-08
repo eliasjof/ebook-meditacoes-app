@@ -13,9 +13,11 @@ import {
   Headphones,
   Lock,
   Minus,
+  Play,
   Plus,
   Share2,
   Sparkles,
+  Square,
   Volume2
 } from "lucide-vue-next";
 import SectionBlock from "../components/SectionBlock.vue";
@@ -65,7 +67,8 @@ const {
   stopSpeech,
   restartSpeech,
   jumpToSection,
-  buildSpeechChunks
+  buildSpeechChunks,
+  total: speechTotal
 } = useSpeech();
 
 const entry = computed<Meditation | undefined>(() =>
@@ -97,8 +100,18 @@ const nextAvailable = computed(() => {
 const articleRef = ref<HTMLElement | null>(null);
 const scrollProgress = ref(0);
 const isScrolled = ref(false);
-const activeSection = ref("preparacao");
+const activeSection = ref("preparation");
 const focusMode = ref(false);
+
+const fullChunkCount = computed(() =>
+  entry.value ? buildSpeechChunks(entry.value).length : 0
+);
+const isFullSpeech = computed(
+  () =>
+    speechActive.value &&
+    fullChunkCount.value > 0 &&
+    speechTotal.value >= fullChunkCount.value
+);
 
 const showCelebration = ref(false);
 const celebrationMode = ref<"read" | "listen">("read");
@@ -180,13 +193,23 @@ function listen() {
     );
     return;
   }
+  const fullChunks = buildSpeechChunks(entry.value);
   if (speechActive.value) {
+    // A single section is playing: the main button restarts the whole meditation.
+    if (speechTotal.value < fullChunks.length) {
+      startSpeech(fullChunks, {
+        dayId: entry.value.id,
+        onFinish: handleSpeechFinish
+      });
+      return;
+    }
     if (finished.value) restartSpeech();
     else if (playing.value) pauseSpeech();
     else resumeSpeech();
     return;
   }
-  startSpeech(buildSpeechChunks(entry.value), {
+  startSpeech(fullChunks, {
+    dayId: entry.value.id,
     onFinish: handleSpeechFinish
   });
 }
@@ -373,6 +396,24 @@ onBeforeUnmount(() => {
           <span><BookOpen :size="13" /> {{ entry.sections.length }} {{ t("common.steps") }}</span>
           <span><Headphones :size="13" /> {{ t("common.audio") }}</span>
         </div>
+        <button type="button" class="reading-hero__listen" @click="listen">
+          <Square
+            v-if="isFullSpeech && playing"
+            :size="15"
+            fill="currentColor"
+          />
+          <Play v-else :size="17" fill="currentColor" />
+          <span class="reading-hero__listen-label">
+            {{
+              isFullSpeech && playing
+                ? tComputed("common.pause")
+                : tComputed("meditation.listen_all")
+            }}
+          </span>
+          <span class="reading-hero__listen-hint">
+            {{ tComputed("meditation.listen_all_hint") }}
+          </span>
+        </button>
       </div>
     </header>
 
@@ -420,7 +461,7 @@ onBeforeUnmount(() => {
         </div>
         <button type="button" class="btn btn--sm btn--outline reading-note__btn" @click="listen">
           <Headphones :size="14" />
-          {{ speechActive ? (playing ? t("common.pause") : t("common.continue")) : t("today.listen") }}
+          {{ isFullSpeech ? (playing ? t("common.pause") : t("common.continue")) : t("today.listen") }}
         </button>
       </div>
 
@@ -428,6 +469,7 @@ onBeforeUnmount(() => {
         v-for="section in entry.sections"
         :key="section.slug"
         :section="section"
+        :entry="entry"
         :gospel-ref="entry.gospelRef"
       />
 
@@ -784,6 +826,36 @@ onBeforeUnmount(() => {
   display: inline-flex;
   align-items: center;
   gap: 4px;
+}
+
+.reading-hero__listen {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  max-width: 100%;
+  margin-top: 16px;
+  padding: 11px 18px 11px 15px;
+  border: 1px solid rgba(240, 217, 164, 0.5);
+  border-radius: 999px;
+  background: rgba(12, 20, 38, 0.45);
+  color: #f7f1e5;
+  font-family: var(--font-ui);
+  font-size: 0.78rem;
+  font-weight: 800;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.reading-hero__listen-label {
+  color: #f0d9a4;
+}
+
+.reading-hero__listen-hint {
+  padding-left: 9px;
+  border-left: 1px solid rgba(240, 217, 164, 0.28);
+  color: rgba(255, 248, 232, 0.55);
+  font-size: 0.6rem;
+  font-weight: 600;
 }
 
 .section-nav {

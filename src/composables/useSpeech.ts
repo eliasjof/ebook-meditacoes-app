@@ -3,10 +3,14 @@ import type { Language, Meditation, SpeechChunk } from "../types";
 import { state, updateSettings } from "./useAppState";
 import { translate } from "./useI18n";
 
-const supported =
+const synthSupported =
   typeof window !== "undefined" &&
   "speechSynthesis" in window &&
   "SpeechSynthesisUtterance" in window;
+const canPlayAudio = typeof Audio !== "undefined";
+// Playback is possible either through the pre-recorded .mp3 files or, as a
+// fallback, through the device speech synthesis.
+const supported = canPlayAudio || synthSupported;
 
 const voices = ref<SpeechSynthesisVoice[]>([]);
 const active = ref(false);
@@ -16,6 +20,17 @@ const finished = ref(false);
 const index = ref(0);
 const chunks = ref<SpeechChunk[]>([]);
 const error = ref("");
+const activeDayId = ref("");
+const usingAudio = ref(false);
+
+// Single reusable <audio> element for the pre-recorded meditations.
+// Speech synthesis stays as a per-chunk fallback when a file is missing.
+const audioEl: HTMLAudioElement | null =
+  typeof Audio !== "undefined" ? new Audio() : null;
+if (audioEl) {
+  audioEl.preload = "auto";
+  audioEl.setAttribute("playsinline", "");
+}
 
 let generation = 0;
 let finishCallback: (() => void) | null = null;
@@ -39,7 +54,7 @@ function loadVoices(): void {
   });
 }
 
-if (supported) {
+if (synthSupported) {
   loadVoices();
   window.speechSynthesis.addEventListener?.("voiceschanged", loadVoices);
   window.speechSynthesis.onvoiceschanged = loadVoices;
@@ -72,6 +87,9 @@ if (typeof window !== "undefined") {
       }
       // Force voice reload
       loadVoices();
+      // The narration language changed: stop the current recording so the
+      // next playback starts from the newly selected language.
+      if (active.value) stopSpeech();
     }
   );
 }
@@ -149,8 +167,8 @@ export function buildSpeechChunks(entry: Meditation): SpeechChunk[] {
   result.push({
     id: "opening",
     sectionSlug: "abertura",
-    sectionTitle: "Abertura",
-    sectionLabel: "Abertura",
+    sectionTitle: translate("audio.opening"),
+    sectionLabel: translate("audio.opening"),
     text: `${entry.title}. ${entry.gospelRef}.`,
     kind: "heading"
   });
@@ -230,17 +248,40 @@ function finish(): void {
   callback?.();
 }
 
-function speakAt(position: number, sequence: number): void {
-  if (!supported) return;
-  if (position >= chunks.value.length) {
-    finish();
+function resolveAudioUrl(chunk: SpeechChunk): string {
+  const lang = state.settings.language;
+  const base = (import.meta.env.BASE_URL || "/").replace(/\/?$/, "/");
+  if (activeDayId.value) {
+    return `${base}audio/${lang}/${activeDayId.value}/${chunk.id}.mp3`;
+  }
+  return `${base}audio/${lang}/${chunk.id}.mp3`;
+}
+
+function detachAudio(): void {
+  if (!audioEl) return;
+  audioEl.onended = null;
+  audioEl.onerror = null;
+  audioEl.pause();
+  usingAudio.value = false;
+}
+
+function cancel(): void {
+  generation += 1;
+  detachAudio();
+  if (synthSupported) window.speechSynthesis.cancel();
+}
+
+function speakChunk(chunk: SpeechChunk, position: number, sequence: number): void {
+  if (!synthSupported) {
+    usingAudio.value = false;
+    error.value = translate("audio.error_unsupported");
+    playing.value = false;
+    paused.value = false;
     return;
   }
-  const chunk = chunks.value[position];
-  if (!chunk) {
-    finish();
-    return;
-  }
+
+  usingAudio.value = false;
+  if (voices.value.length === 0) loadVoices();
 
   const utterance = new SpeechSynthesisUtterance(chunk.text);
   const voice = preferredVoice();
@@ -248,7 +289,6 @@ function speakAt(position: number, sequence: number): void {
     utterance.voice = voice;
     utterance.lang = voice.lang;
   } else {
-    // Fallback to language-appropriate default
     utterance.lang = state.settings.language === "pt" ? "pt-BR" : "it-IT";
   }
   utterance.rate = state.settings.speechRate;
@@ -258,11 +298,10 @@ function speakAt(position: number, sequence: number): void {
   utterance.onend = () => {
     if (sequence !== generation) return;
     const next = position + 1;
-    index.value = next;
     if (next >= chunks.value.length) {
       finish();
     } else {
-      speakAt(next, sequence);
+      playChunk(next, sequence);
     }
   };
 
@@ -280,52 +319,80 @@ function speakAt(position: number, sequence: number): void {
   window.speechSynthesis.speak(utterance);
 }
 
-function cancel(): void {
-  if (!supported) return;
-  generation += 1;
-  window.speechSynthesis.cancel();
+function playAudioChunk(
+  chunk: SpeechChunk,
+  position: number,
+  sequence: number
+): void {
+  if (!audioEl) {
+    speakChunk(chunk, position, sequence);
+    return;
+  }
+
+  let fellBack = false;
+  const fallback = () => {
+    if (fellBack || sequence !== generation) return;
+    fellBack = true;
+    detachAudio();
+    speakChunk(chunk, position, sequence);
+  };
+
+  usingAudio.value = true;
+  audioEl.onended = () => {
+    if (sequence !== generation) return;
+    const next = position + 1;
+    if (next >= chunks.value.length) {
+      finish();
+    } else {
+      playChunk(next, sequence);
+    }
+  };
+  audioEl.onerror = fallback;
+  audioEl.src = resolveAudioUrl(chunk);
+  audioEl.playbackRate = state.settings.speechRate;
+  const promise = audioEl.play();
+  if (promise) {
+    promise.catch((reason: unknown) => {
+      // Pausing aborts a pending play() call: that is not an audio failure.
+      if ((reason as DOMException | undefined)?.name === "AbortError") return;
+      fallback();
+    });
+  }
+}
+
+function playChunk(position: number, sequence: number): void {
+  if (position >= chunks.value.length) {
+    finish();
+    return;
+  }
+  const chunk = chunks.value[position];
+  if (!chunk) {
+    finish();
+    return;
+  }
+
+  index.value = position;
+  if (audioEl) {
+    playAudioChunk(chunk, position, sequence);
+  } else {
+    speakChunk(chunk, position, sequence);
+  }
 }
 
 export interface StartOptions {
   onFinish?: () => void;
   startAt?: number;
+  dayId?: string;
 }
 
 export function startSpeech(
   newChunks: SpeechChunk[],
   options: StartOptions = {}
 ): void {
-  if (!supported) {
-    error.value =
-      translate("audio.error_unsupported");
-    return;
-  }
-  
-  // Ensure voices are loaded
-  if (voices.value.length === 0) {
-    loadVoices();
-    // If still no voices, wait a bit for voiceschanged event
-    if (voices.value.length === 0) {
-      // Small delay to allow voices to load
-      setTimeout(() => {
-        if (voices.value.length > 0) {
-          startSpeechInternal(newChunks, options);
-        } else {
-          error.value = translate("audio.error_no_voice");
-        }
-      }, 300);
-      return;
-    }
-  }
-  
-  startSpeechInternal(newChunks, options);
-}
+  if (!newChunks.length) return;
 
-function startSpeechInternal(
-  newChunks: SpeechChunk[],
-  options: StartOptions = {}
-): void {
   cancel();
+  activeDayId.value = options.dayId ?? "";
   chunks.value = newChunks;
   index.value = Math.max(0, Math.min(options.startAt ?? 0, newChunks.length - 1));
   active.value = true;
@@ -334,26 +401,33 @@ function startSpeechInternal(
   playing.value = true;
   error.value = "";
   finishCallback = options.onFinish ?? null;
-  const sequence = generation;
-  speakAt(index.value, sequence);
+  playChunk(index.value, generation);
 }
 
 export function pauseSpeech(): void {
-  if (!supported || !active.value || !playing.value) return;
-  window.speechSynthesis.pause();
+  if (!active.value || !playing.value) return;
+  if (usingAudio.value && audioEl) {
+    audioEl.pause();
+  } else if (synthSupported) {
+    window.speechSynthesis.pause();
+  }
   playing.value = false;
   paused.value = true;
 }
 
 export function resumeSpeech(): void {
-  if (!supported || !active.value || !paused.value) return;
-  window.speechSynthesis.resume();
+  if (!active.value || !paused.value) return;
+  if (usingAudio.value && audioEl) {
+    const promise = audioEl.play();
+    if (promise) promise.catch(() => undefined);
+  } else if (synthSupported) {
+    window.speechSynthesis.resume();
+  }
   playing.value = true;
   paused.value = false;
 }
 
 export function stopSpeech(): void {
-  if (!supported) return;
   cancel();
   active.value = false;
   playing.value = false;
@@ -362,6 +436,8 @@ export function stopSpeech(): void {
   index.value = 0;
   chunks.value = [];
   error.value = "";
+  activeDayId.value = "";
+  usingAudio.value = false;
   finishCallback = null;
 }
 
@@ -373,7 +449,7 @@ export function nextSpeech(): void {
   finished.value = false;
   playing.value = true;
   paused.value = false;
-  speakAt(target, generation);
+  playChunk(target, generation);
 }
 
 export function previousSpeech(): void {
@@ -384,7 +460,7 @@ export function previousSpeech(): void {
   finished.value = false;
   playing.value = true;
   paused.value = false;
-  speakAt(target, generation);
+  playChunk(target, generation);
 }
 
 export function jumpToSection(slug: string): void {
@@ -396,7 +472,7 @@ export function jumpToSection(slug: string): void {
   finished.value = false;
   playing.value = true;
   paused.value = false;
-  speakAt(target, generation);
+  playChunk(target, generation);
 }
 
 export function restartCurrent(): void {
@@ -405,7 +481,7 @@ export function restartCurrent(): void {
   finished.value = false;
   playing.value = true;
   paused.value = false;
-  speakAt(index.value, generation);
+  playChunk(index.value, generation);
 }
 
 export function restartSpeech(): void {
@@ -415,7 +491,7 @@ export function restartSpeech(): void {
   finished.value = false;
   playing.value = true;
   paused.value = false;
-  speakAt(0, generation);
+  playChunk(0, generation);
 }
 
 export function useSpeech() {
@@ -429,6 +505,7 @@ export function useSpeech() {
     paused,
     finished,
     error,
+    usingAudio,
     currentText,
     currentChunk,
     currentSectionLabel,
