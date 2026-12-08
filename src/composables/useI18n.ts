@@ -291,7 +291,7 @@ const translations: Translations = {
   "meditation.listen_all": { pt: "Ouvir tudo", it: "Ascolta tutto" },
   "meditation.listen_all_hint": { pt: "Meditação completa em áudio", it: "Meditazione completa in audio" },
   "meditation.read_slowly_title": { pt: "Leia com calma.", it: "Leggi con calma." },
-  "meditation.read_slowly_text": { pt: "Se uma palavra tocar você, pare e repita. Você pode ouvir o texto original em italiano a qualquer momento.", it: "Se una parola ti tocca, fermati e ripetila. Puoi ascoltare il testo originale in italiano in qualsiasi momento." },
+  "meditation.read_slowly_text": { pt: "Se uma palavra tocar você, pare e repita. Você pode ouvir o texto a qualquer momento.", it: "Se una parola ti tocca, fermati e ripetila. Puoi ascoltare il testo in qualsiasi momento." },
   "meditation.completed_eyebrow": { pt: "Encontro concluído", it: "Incontro completato" },
   "meditation.ending_eyebrow": { pt: "Ao terminar", it: "Al termine" },
   "meditation.completed_title": { pt: "Guarde este encontro no coração.", it: "Custodisci questo incontro nel cuore." },
