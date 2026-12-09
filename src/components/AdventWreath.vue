@@ -6,6 +6,13 @@ import { useI18n } from "../composables/useI18n";
 
 const { tComputed } = useI18n();
 
+const candleColors = {
+  1: { body: "linear-gradient(180deg, #6b4f8a, #8b6fc7 40%, #6b4f8a)", wax: "linear-gradient(180deg, rgba(139, 111, 199, 0.35), transparent 40%)" },
+  2: { body: "linear-gradient(180deg, #6b4f8a, #8b6fc7 40%, #6b4f8a)", wax: "linear-gradient(180deg, rgba(139, 111, 199, 0.35), transparent 40%)" },
+  3: { body: "linear-gradient(180deg, #d47a9e, #e8a3c5 40%, #d47a9e)", wax: "linear-gradient(180deg, rgba(232, 163, 197, 0.35), transparent 40%)" },
+  4: { body: "linear-gradient(180deg, #6b4f8a, #8b6fc7 40%, #6b4f8a)", wax: "linear-gradient(180deg, rgba(139, 111, 199, 0.35), transparent 40%)" }
+};
+
 const candles = computed(() =>
   getWeeksList()
     .filter((week) => week.number <= 4)
@@ -13,13 +20,26 @@ const candles = computed(() =>
       const progress = weekProgress.value.find(
         (item) => item.week === week.number
       );
+      const weekNum = week.number;
+      const isCurrent = currentWeek.value === weekNum;
+      const isPast = currentWeek.value > weekNum;
+      const isComplete = progress?.complete ?? false;
+      const hasProgress = (progress?.percent ?? 0) > 0;
+      // Candle is lit if week is past, or current and complete
+      const isLit = isPast || isComplete;
+      // Current week shows ember if has progress but not complete
+      const showEmber = isCurrent && hasProgress && !isComplete;
       return {
         ...week,
         completed: progress?.completed ?? 0,
         total: progress?.total ?? 0,
         percent: progress?.percent ?? 0,
-        complete: progress?.complete ?? false,
-        current: currentWeek.value === week.number
+        complete: isComplete,
+        current: isCurrent,
+        past: isPast,
+        lit: isLit,
+        showEmber,
+        color: candleColors[weekNum as keyof typeof candleColors]
       };
     })
 );
@@ -47,9 +67,9 @@ const roman = ["I", "II", "III", "IV"];
         class="candle-wrap"
         :class="{ 'is-current': candle.current, 'is-complete': candle.complete }"
       >
-        <div class="candle">
-          <span v-if="candle.complete" class="candle__flame" aria-hidden="true" />
-          <span v-else-if="candle.current && candle.percent > 0" class="candle__ember" aria-hidden="true" />
+        <div class="candle" :style="`--candle-body: ${candle.color.body}; --candle-wax: ${candle.color.wax}`">
+          <span v-if="candle.lit" class="candle__flame" aria-hidden="true" />
+          <span v-else-if="candle.showEmber" class="candle__ember" aria-hidden="true" />
           <span class="candle__wick" aria-hidden="true" />
           <span class="candle__body" aria-hidden="true">
             <span class="candle__wax" />
@@ -145,20 +165,16 @@ const roman = ["I", "II", "III", "IV"];
   height: 88px;
   overflow: hidden;
   border-radius: 8px 8px 4px 4px;
-  background: linear-gradient(90deg, #e5d5b8, #fff8e9 40%, #e7d8bd);
+  background: var(--candle-body, linear-gradient(90deg, #e5d5b8, #fff8e9 40%, #e7d8bd));
   box-shadow:
     inset -4px 0 8px rgba(120, 94, 55, 0.12),
     0 4px 10px rgba(40, 30, 15, 0.12);
 }
 
-[data-theme="dark"] .candle__body {
-  background: linear-gradient(90deg, #cbb98f, #f7edd7 40%, #cdbb94);
-}
-
 .candle__wax {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.35), transparent 40%);
+  background: var(--candle-wax, linear-gradient(180deg, rgba(255, 255, 255, 0.35), transparent 40%));
 }
 
 .candle__progress {
@@ -225,7 +241,8 @@ const roman = ["I", "II", "III", "IV"];
     0 4px 10px rgba(40, 30, 15, 0.12);
 }
 
-.candle-wrap.is-complete .candle__label {
+.candle-wrap.is-complete .candle__label,
+.candle-wrap:has(.candle__flame) .candle__label {
   color: var(--gold);
 }
 
