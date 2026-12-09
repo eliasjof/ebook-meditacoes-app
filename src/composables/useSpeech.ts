@@ -32,12 +32,34 @@ if (audioEl) {
   audioEl.setAttribute("playsinline", "");
 }
 
+// Separate audio element for the pause music
+const pauseAudioEl: HTMLAudioElement | null =
+  typeof Audio !== "undefined" ? new Audio() : null;
+if (pauseAudioEl) {
+  pauseAudioEl.preload = "auto";
+  pauseAudioEl.setAttribute("playsinline", "");
+  pauseAudioEl.loop = false;
+}
+
+function playPauseAudio(sequence: number): void {
+  if (!pauseAudioEl) return;
+  const base = (import.meta.env.BASE_URL || "/").replace(/\/?$/, "/");
+  pauseAudioEl.src = `${base}audio/audio_pause.mp3`;
+  pauseAudioEl.volume = 0.6;
+  const promise = pauseAudioEl.play();
+  if (promise) {
+    promise.catch(() => {
+      // Ignore play errors (e.g., user interaction required)
+    });
+  }
+}
+
 let generation = 0;
 let finishCallback: (() => void) | null = null;
 let voicesLoaded = false;
 
-// Pause between sections in milliseconds when playing all
-const SECTION_PAUSE_MS = 1800;
+// Pause between sections in milliseconds when playing all (15 seconds)
+const SECTION_PAUSE_MS = 15000;
 
 function loadVoices(): void {
   if (!supported) return;
@@ -277,7 +299,14 @@ function detachAudio(): void {
 function cancel(): void {
   generation += 1;
   detachAudio();
+  stopPauseAudio();
   if (synthSupported) window.speechSynthesis.cancel();
+}
+
+function stopPauseAudio(): void {
+  if (!pauseAudioEl) return;
+  pauseAudioEl.pause();
+  pauseAudioEl.currentTime = 0;
 }
 
 function speakChunk(chunk: SpeechChunk, position: number, sequence: number): void {
@@ -313,6 +342,7 @@ function speakChunk(chunk: SpeechChunk, position: number, sequence: number): voi
       const nextChunk = chunks.value[next];
       // Add pause between sections when playing all
       if (nextChunk.sectionSlug !== chunk.sectionSlug) {
+        playPauseAudio(sequence);
         setTimeout(() => {
           if (sequence === generation) playChunk(next, sequence);
         }, SECTION_PAUSE_MS);
@@ -364,6 +394,7 @@ function playAudioChunk(
       const nextChunk = chunks.value[next];
       // Add pause between sections when playing all
       if (nextChunk.sectionSlug !== chunk.sectionSlug) {
+        playPauseAudio(sequence);
         setTimeout(() => {
           if (sequence === generation) playChunk(next, sequence);
         }, SECTION_PAUSE_MS);
@@ -436,6 +467,7 @@ export function pauseSpeech(): void {
   } else if (synthSupported) {
     window.speechSynthesis.pause();
   }
+  stopPauseAudio();
   playing.value = false;
   paused.value = true;
 }
