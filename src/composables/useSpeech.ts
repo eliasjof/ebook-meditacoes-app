@@ -60,8 +60,8 @@ let generation = 0;
 let finishCallback: (() => void) | null = null;
 let voicesLoaded = false;
 
-// Pause between sections in milliseconds when playing all (15 seconds)
-const SECTION_PAUSE_MS = 15000;
+// Pause between sections in milliseconds when playing all (5 seconds)
+const SECTION_PAUSE_MS = 5000;
 
 function loadVoices(): void {
   if (!supported) return;
