@@ -36,6 +36,9 @@ let generation = 0;
 let finishCallback: (() => void) | null = null;
 let voicesLoaded = false;
 
+// Pause between sections in milliseconds when playing all
+const SECTION_PAUSE_MS = 1800;
+
 function loadVoices(): void {
   if (!supported) return;
   const available = window.speechSynthesis.getVoices();
@@ -307,7 +310,15 @@ function speakChunk(chunk: SpeechChunk, position: number, sequence: number): voi
     if (next >= chunks.value.length) {
       finish();
     } else {
-      playChunk(next, sequence);
+      const nextChunk = chunks.value[next];
+      // Add pause between sections when playing all
+      if (nextChunk.sectionSlug !== chunk.sectionSlug) {
+        setTimeout(() => {
+          if (sequence === generation) playChunk(next, sequence);
+        }, SECTION_PAUSE_MS);
+      } else {
+        playChunk(next, sequence);
+      }
     }
   };
 
@@ -350,7 +361,15 @@ function playAudioChunk(
     if (next >= chunks.value.length) {
       finish();
     } else {
-      playChunk(next, sequence);
+      const nextChunk = chunks.value[next];
+      // Add pause between sections when playing all
+      if (nextChunk.sectionSlug !== chunk.sectionSlug) {
+        setTimeout(() => {
+          if (sequence === generation) playChunk(next, sequence);
+        }, SECTION_PAUSE_MS);
+      } else {
+        playChunk(next, sequence);
+      }
     }
   };
   audioEl.onerror = fallback;
