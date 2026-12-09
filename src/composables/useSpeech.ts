@@ -41,27 +41,44 @@ if (pauseAudioEl) {
   pauseAudioEl.preload = "auto";
   pauseAudioEl.setAttribute("playsinline", "");
   pauseAudioEl.loop = false;
-}
-
-function playPauseAudio(sequence: number): void {
-  if (!pauseAudioEl) return;
+  // Preload the pause audio
   const base = (import.meta.env.BASE_URL || "/").replace(/\/?$/, "/");
   pauseAudioEl.src = `${base}audio/audio_pause.mp3`;
-  pauseAudioEl.volume = 0.6;
-  const promise = pauseAudioEl.play();
-  if (promise) {
-    promise.catch(() => {
-      // Ignore play errors (e.g., user interaction required)
-    });
-  }
+  pauseAudioEl.load();
+}
+
+function playPauseAudio(): Promise<void> {
+  return new Promise((resolve) => {
+    if (!pauseAudioEl) {
+      resolve();
+      return;
+    }
+    pauseAudioEl.volume = 0.6;
+    pauseAudioEl.currentTime = 0;
+    const promise = pauseAudioEl.play();
+    if (promise) {
+      promise.catch(() => {
+        // Ignore play errors (e.g., user interaction required)
+        resolve();
+      });
+    }
+    pauseAudioEl.onended = () => {
+      pauseAudioEl.onended = null;
+      resolve();
+    };
+    // Safety timeout in case onended doesn't fire
+    setTimeout(() => {
+      if (pauseAudioEl) {
+        pauseAudioEl.onended = null;
+        resolve();
+      }
+    }, 10000);
+  });
 }
 
 let generation = 0;
 let finishCallback: (() => void) | null = null;
 let voicesLoaded = false;
-
-// Pause between sections in milliseconds when playing all (5 seconds)
-const SECTION_PAUSE_MS = 5000;
 
 function loadVoices(): void {
   if (!supported) return;
@@ -311,6 +328,7 @@ function cancel(): void {
 
 function stopPauseAudio(): void {
   if (!pauseAudioEl) return;
+  pauseAudioEl.onended = null;
   pauseAudioEl.pause();
   pauseAudioEl.currentTime = 0;
 }
@@ -339,19 +357,17 @@ function speakChunk(chunk: SpeechChunk, position: number, sequence: number): voi
   utterance.pitch = 1;
   utterance.volume = 1;
 
-  utterance.onend = () => {
+  utterance.onend = async () => {
     if (sequence !== generation) return;
     const next = position + 1;
     if (next >= chunks.value.length) {
       finish();
     } else {
       const nextChunk = chunks.value[next];
-      // Add pause between sections when playing all
+      // Add pause audio between sections when playing all
       if (nextChunk.sectionSlug !== chunk.sectionSlug) {
-        playPauseAudio(sequence);
-        setTimeout(() => {
-          if (sequence === generation) playChunk(next, sequence);
-        }, SECTION_PAUSE_MS);
+        await playPauseAudio();
+        if (sequence === generation) playChunk(next, sequence);
       } else {
         playChunk(next, sequence);
       }
@@ -404,19 +420,17 @@ function playAudioChunk(
     }
   };
 
-  audioEl.onended = () => {
+  audioEl.onended = async () => {
     if (sequence !== generation) return;
     const next = position + 1;
     if (next >= chunks.value.length) {
       finish();
     } else {
       const nextChunk = chunks.value[next];
-      // Add pause between sections when playing all
+      // Add pause audio between sections when playing all
       if (nextChunk.sectionSlug !== chunk.sectionSlug) {
-        playPauseAudio(sequence);
-        setTimeout(() => {
-          if (sequence === generation) playChunk(next, sequence);
-        }, SECTION_PAUSE_MS);
+        await playPauseAudio();
+        if (sequence === generation) playChunk(next, sequence);
       } else {
         playChunk(next, sequence);
       }
