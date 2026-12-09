@@ -7,10 +7,26 @@ import { useI18n } from "../composables/useI18n";
 const { tComputed } = useI18n();
 
 const candleColors = {
-  1: { body: "linear-gradient(180deg, #6b4f8a, #8b6fc7 40%, #6b4f8a)", wax: "linear-gradient(180deg, rgba(139, 111, 199, 0.35), transparent 40%)" },
-  2: { body: "linear-gradient(180deg, #6b4f8a, #8b6fc7 40%, #6b4f8a)", wax: "linear-gradient(180deg, rgba(139, 111, 199, 0.35), transparent 40%)" },
-  3: { body: "linear-gradient(180deg, #d47a9e, #e8a3c5 40%, #d47a9e)", wax: "linear-gradient(180deg, rgba(232, 163, 197, 0.35), transparent 40%)" },
-  4: { body: "linear-gradient(180deg, #6b4f8a, #8b6fc7 40%, #6b4f8a)", wax: "linear-gradient(180deg, rgba(139, 111, 199, 0.35), transparent 40%)" }
+  1: { 
+    body: "linear-gradient(180deg, #6b4f8a, #8b6fc7 40%, #6b4f8a)", 
+    wax: "linear-gradient(180deg, rgba(139, 111, 199, 0.35), transparent 40%)",
+    progress: "linear-gradient(180deg, rgba(107, 79, 138, 0.65), rgba(85, 55, 110, 0.85))"
+  },
+  2: { 
+    body: "linear-gradient(180deg, #6b4f8a, #8b6fc7 40%, #6b4f8a)", 
+    wax: "linear-gradient(180deg, rgba(139, 111, 199, 0.35), transparent 40%)",
+    progress: "linear-gradient(180deg, rgba(107, 79, 138, 0.65), rgba(85, 55, 110, 0.85))"
+  },
+  3: { 
+    body: "linear-gradient(180deg, #d47a9e, #e8a3c5 40%, #d47a9e)", 
+    wax: "linear-gradient(180deg, rgba(232, 163, 197, 0.35), transparent 40%)",
+    progress: "linear-gradient(180deg, rgba(212, 122, 158, 0.65), rgba(180, 90, 130, 0.85))"
+  },
+  4: { 
+    body: "linear-gradient(180deg, #6b4f8a, #8b6fc7 40%, #6b4f8a)", 
+    wax: "linear-gradient(180deg, rgba(139, 111, 199, 0.35), transparent 40%)",
+    progress: "linear-gradient(180deg, rgba(107, 79, 138, 0.65), rgba(85, 55, 110, 0.85))"
+  }
 };
 
 const candles = computed(() =>
@@ -67,7 +83,7 @@ const roman = ["I", "II", "III", "IV"];
         class="candle-wrap"
         :class="{ 'is-current': candle.current, 'is-complete': candle.complete }"
       >
-        <div class="candle" :style="`--candle-body: ${candle.color.body}; --candle-wax: ${candle.color.wax}`">
+        <div class="candle" :style="`--candle-body: ${candle.color.body}; --candle-wax: ${candle.color.wax}; --candle-progress: ${candle.color.progress}`">
           <span v-if="candle.lit" class="candle__flame" aria-hidden="true" />
           <span v-else-if="candle.showEmber" class="candle__ember" aria-hidden="true" />
           <span class="candle__wick" aria-hidden="true" />
@@ -182,7 +198,7 @@ const roman = ["I", "II", "III", "IV"];
   right: 0;
   bottom: 0;
   left: 0;
-  background: linear-gradient(180deg, rgba(201, 164, 92, 0.65), rgba(169, 127, 55, 0.85));
+  background: var(--candle-progress, linear-gradient(180deg, rgba(201, 164, 92, 0.65), rgba(169, 127, 55, 0.85)));
   transition: height 700ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 

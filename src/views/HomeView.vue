@@ -651,6 +651,7 @@ function openEntry(item: Meditation) {
   font-size: 1.35rem;
   font-weight: 600;
   line-height: 1;
+  font-variant-numeric: lining-nums tabular-nums;
 }
 
 .stat strong small {
