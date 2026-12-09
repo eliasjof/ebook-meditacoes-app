@@ -22,6 +22,8 @@ const chunks = ref<SpeechChunk[]>([]);
 const error = ref("");
 const activeDayId = ref("");
 const usingAudio = ref(false);
+const currentTime = ref(0);
+const duration = ref(0);
 
 // Single reusable <audio> element for the pre-recorded meditations.
 // Speech synthesis stays as a per-chunk fallback when a file is missing.
@@ -292,8 +294,12 @@ function detachAudio(): void {
   if (!audioEl) return;
   audioEl.onended = null;
   audioEl.onerror = null;
+  audioEl.ontimeupdate = null;
+  audioEl.onloadedmetadata = null;
   audioEl.pause();
   usingAudio.value = false;
+  currentTime.value = 0;
+  duration.value = 0;
 }
 
 function cancel(): void {
@@ -385,6 +391,19 @@ function playAudioChunk(
   };
 
   usingAudio.value = true;
+
+  // Track current time and duration for seeking
+  audioEl.ontimeupdate = () => {
+    if (sequence === generation) {
+      currentTime.value = audioEl.currentTime;
+    }
+  };
+  audioEl.onloadedmetadata = () => {
+    if (sequence === generation) {
+      duration.value = audioEl.duration;
+    }
+  };
+
   audioEl.onended = () => {
     if (sequence !== generation) return;
     const next = position + 1;
@@ -433,6 +452,13 @@ function playChunk(position: number, sequence: number): void {
   } else {
     speakChunk(chunk, position, sequence);
   }
+}
+
+export function seekAudio(time: number): void {
+  if (!audioEl || !usingAudio.value) return;
+  const clamped = Math.max(0, Math.min(time, audioEl.duration || time));
+  audioEl.currentTime = clamped;
+  currentTime.value = clamped;
 }
 
 export interface StartOptions {
@@ -571,6 +597,8 @@ export function useSpeech() {
     progress,
     positionLabel,
     total,
+    currentTime,
+    duration,
     startSpeech,
     pauseSpeech,
     resumeSpeech,
@@ -580,6 +608,7 @@ export function useSpeech() {
     jumpToSection,
     restartCurrent,
     restartSpeech,
+    seekAudio,
     buildSpeechChunks,
     loadVoices
   };

@@ -36,13 +36,16 @@ const {
   positionLabel,
   error,
   usingAudio,
+  currentTime,
+  duration,
   pauseSpeech,
   resumeSpeech,
   stopSpeech,
   nextSpeech,
   previousSpeech,
   restartSpeech,
-  restartCurrent
+  restartCurrent,
+  seekAudio
 } = useSpeech();
 
 const sheetOpen = ref(false);
@@ -53,6 +56,22 @@ const progressPercent = computed(() => Math.round(progress.value * 100));
 const displayText = computed(
   () => currentText.value || tComputed("audio.tap_to_listen").value
 );
+
+function formatTime(seconds: number): string {
+  if (!isFinite(seconds) || seconds < 0) return "0:00";
+  const mins = Math.floor(seconds / 60);
+  const secs = Math.floor(seconds % 60);
+  return `${mins}:${secs.toString().padStart(2, "0")}`;
+}
+
+function handleSeek(event: MouseEvent | TouchEvent): void {
+  if (!usingAudio.value || !duration.value) return;
+  const trackEl = event.currentTarget as HTMLElement;
+  const rect = trackEl.getBoundingClientRect();
+  const clientX = "touches" in event ? event.touches[0].clientX : event.clientX;
+  const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+  seekAudio(ratio * duration.value);
+}
 
 const bars = [
   10, 18, 26, 15, 34, 22, 40, 28, 14, 32, 20, 38, 24, 12, 30, 18, 36, 22, 42,
@@ -129,7 +148,7 @@ onBeforeUnmount(() => {
           {{ finished ? tComputed("audio.finished") : currentSectionLabel || tComputed("audio.meditation") }}
         </span>
         <span class="audio-bar__text">{{ displayText }}</span>
-        <span class="audio-bar__track">
+        <span class="audio-bar__track" @click="handleSeek">
           <i :style="{ width: `${progressPercent}%` }" />
         </span>
       </button>
@@ -219,10 +238,15 @@ onBeforeUnmount(() => {
               <p v-if="error" class="speech-sheet__error">{{ error }}</p>
 
               <div class="speech-sheet__progress">
-                <span class="speech-sheet__track">
+                <span
+                  class="speech-sheet__track"
+                  @click="handleSeek"
+                >
                   <i :style="{ width: `${progressPercent}%` }" />
                 </span>
-                <span class="speech-sheet__position">{{ positionLabel }}</span>
+                <span class="speech-sheet__position">
+                  {{ usingAudio && duration ? `${formatTime(currentTime)} / ${formatTime(duration)}` : positionLabel }}
+                </span>
               </div>
             </div>
 
