@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { useRoute } from "vue-router";
-import { Home, BookOpen, Trophy, User } from "lucide-vue-next";
+import { Home, BookOpen, NotebookPen, Trophy, User } from "lucide-vue-next";
 import { useI18n } from "../composables/useI18n";
 
 const route = useRoute();
@@ -10,6 +10,7 @@ const { tComputed, t } = useI18n();
 const items = [
   { to: "/", label: tComputed("nav.today"), icon: Home, match: ["/"] },
   { to: "/caminho", label: tComputed("nav.path"), icon: BookOpen, match: ["/caminho"] },
+  { to: "/caderno", label: tComputed("nav.notebook"), icon: NotebookPen, match: ["/caderno"] },
   { to: "/progresso", label: tComputed("nav.progress"), icon: Trophy, match: ["/progresso"] },
   { to: "/perfil", label: tComputed("nav.profile"), icon: User, match: ["/perfil"] }
 ];

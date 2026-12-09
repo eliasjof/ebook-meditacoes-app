@@ -8,7 +8,8 @@ import {
   ChevronRight,
   PenLine,
   Search,
-  Trash2
+  Trash2,
+  X
 } from "lucide-vue-next";
 import LogoMark from "../components/LogoMark.vue";
 import ProgressRing from "../components/ProgressRing.vue";
@@ -30,6 +31,8 @@ const router = useRouter();
 const { t, tComputed } = useI18n();
 
 const search = ref("");
+const searchTerm = computed(() => search.value.trim().toLowerCase());
+const hasSearch = computed(() => searchTerm.value.length > 0);
 
 const total = computed(() => getMeditations().length || 30);
 const percent = computed(() =>
@@ -43,14 +46,26 @@ const notesCount = computed(
 );
 
 const filtered = computed<JournalItem[]>(() => {
-  const query = search.value.trim().toLowerCase();
-  if (!query) return journalEntries.value;
-  return journalEntries.value.filter(({ entry, meditation }) =>
-    [entry.word, entry.text, meditation.title, meditation.gospelRef]
+  if (!hasSearch.value) return journalEntries.value;
+  return journalEntries.value.filter(({ entry, meditation }) => {
+    const written = [entry.word, entry.text].join(" ").toLowerCase();
+    if (written.includes(searchTerm.value)) return true;
+    const reading = [
+      meditation.title,
+      meditation.weekday,
+      meditation.gospelRef,
+      meditation.excerpt,
+      ...meditation.sections.flatMap((section) => [
+        section.title,
+        section.label,
+        ...section.paragraphs.map((paragraph) => paragraph.text),
+        ...(section.list ?? [])
+      ])
+    ]
       .join(" ")
-      .toLowerCase()
-      .includes(query)
-  );
+      .toLowerCase();
+    return reading.includes(searchTerm.value);
+  });
 });
 
 const weeks = computed(() =>
@@ -143,7 +158,25 @@ function removeEntry(id: string) {
         :placeholder="t('notebook.search')"
         :aria-label="t('notebook.search')"
       />
+      <button
+        v-if="hasSearch"
+        type="button"
+        class="notebook-search__clear"
+        :aria-label="t('notebook.clear_search')"
+        @click="search = ''"
+      >
+        <X :size="15" />
+      </button>
     </div>
+
+    <p v-if="hasSearch" class="notebook-results">
+      {{ filtered.length }}
+      {{
+        filtered.length === 1
+          ? t("notebook.showing_one")
+          : t("notebook.showing")
+      }}
+    </p>
 
     <div v-if="filtered.length" class="notebook-weeks">
       <section
@@ -328,6 +361,29 @@ function removeEntry(id: string) {
 .notebook-search:hover,
 .notebook-search:focus-within {
   border-color: var(--gold);
+}
+
+.notebook-search__clear {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--muted);
+}
+
+.notebook-search__clear:hover {
+  color: var(--text);
+}
+
+.notebook-results {
+  margin-top: 9px;
+  color: var(--muted);
+  font-size: 0.68rem;
+  font-weight: 600;
 }
 
 .notebook-weeks {

@@ -58,7 +58,7 @@ const router = createRouter({
       path: "/caderno",
       name: "notebook",
       component: NotebookView,
-      meta: { titleKey: "page.notebook", showNav: false }
+      meta: { titleKey: "page.notebook", showNav: true }
     },
     {
       path: "/sobre",

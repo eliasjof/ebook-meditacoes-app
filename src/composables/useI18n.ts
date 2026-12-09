@@ -14,6 +14,7 @@ const translations: Translations = {
   // Navigation
   "nav.today": { pt: "Hoje", it: "Oggi" },
   "nav.path": { pt: "Caminho", it: "Cammino" },
+  "nav.notebook": { pt: "Caderno", it: "Quaderno" },
   "nav.progress": { pt: "Progresso", it: "Progresso" },
   "nav.profile": { pt: "Perfil", it: "Profilo" },
 
@@ -221,7 +222,11 @@ const translations: Translations = {
   },
   "notebook.entries": { pt: "anotações", it: "note" },
   "notebook.words": { pt: "palavras", it: "parole" },
-  "notebook.search": { pt: "Buscar nas anotações…", it: "Cerca nelle note…" },
+  "notebook.search": {
+    pt: "Buscar por anotação ou leitura…",
+    it: "Cerca per nota o lettura…"
+  },
+  "notebook.clear_search": { pt: "Limpar busca", it: "Cancella ricerca" },
   "notebook.no_results": { pt: "Nenhuma anotação encontrada.", it: "Nessuna nota trovata." },
   "notebook.no_results_hint": { pt: "Tente buscar por outra palavra.", it: "Prova a cercare un'altra parola." },
   "notebook.empty_title": { pt: "Seu caderno está em branco", it: "Il tuo quaderno è vuoto" },
@@ -239,6 +244,7 @@ const translations: Translations = {
   "notebook.word_cleared": { pt: "Palavra removida.", it: "Parola rimossa." },
   "notebook.today_word": { pt: "O que quero viver/lembrar hoje", it: "Ciò che voglio vivere/ricordare oggi" },
   "notebook.showing": { pt: "anotações encontradas", it: "note trovate" },
+  "notebook.showing_one": { pt: "anotação encontrada", it: "nota trovata" },
 
   // Home – word to live
   "home.word_eyebrow": { pt: "Para lembrar durante o dia", it: "Da ricordare durante il giorno" },
