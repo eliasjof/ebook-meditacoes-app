@@ -10,6 +10,7 @@ import {
   Flame,
   Headphones,
   Moon,
+  PenLine,
   Sparkles,
   Sun
 } from "lucide-vue-next";
@@ -29,6 +30,7 @@ import {
   state,
   streak,
   todayEntries,
+  todayWord,
   totalMinutes,
   updateSettings
 } from "../composables/useAppState";
@@ -67,6 +69,11 @@ const ctaLabel = computed(() => {
   }
   return completed.value ? tComputed("meditation.reread").value : tComputed("meditation.start").value;
 });
+
+const wordTarget = computed(() => ({
+  name: "meditation",
+  params: { id: todayWord.value?.meditationId ?? entry.value.id }
+}));
 
 function toggleTheme() {
   updateSettings({ theme: isDark.value ? "light" : "dark" });
@@ -126,6 +133,29 @@ function openEntry(item: Meditation) {
       <p class="greeting__sub">
         {{ tComputed("home.greeting_sub") }}
       </p>
+    </section>
+
+    <section v-if="todayWord?.text" class="word-card card" aria-labelledby="word-title">
+      <header class="word-card__head">
+        <span class="word-card__icon"><PenLine :size="17" /></span>
+        <div>
+          <p class="eyebrow">{{ tComputed("home.word_eyebrow") }}</p>
+          <h2 id="word-title" class="word-card__title">
+            {{ tComputed("home.word_title") }}
+          </h2>
+        </div>
+      </header>
+      <blockquote class="word-card__text">{{ todayWord.text }}</blockquote>
+      <footer class="word-card__foot">
+        <RouterLink :to="wordTarget" class="text-link">
+          {{ tComputed("meditation.read_meditation") }}
+          <ChevronRight :size="14" />
+        </RouterLink>
+        <RouterLink to="/caderno" class="text-link word-card__notebook">
+          <BookOpen :size="13" />
+          {{ tComputed("home.open_notebook") }}
+        </RouterLink>
+      </footer>
     </section>
 
     <section class="today-card card" aria-labelledby="today-title">
@@ -344,6 +374,64 @@ function openEntry(item: Meditation) {
   font-family: var(--font-body);
   font-size: 0.93rem;
   line-height: 1.65;
+}
+
+.word-card {
+  margin-bottom: 16px;
+  padding: 17px 16px 14px;
+  background:
+    radial-gradient(110% 85% at 0% 0%, var(--gold-soft), transparent 60%),
+    var(--surface);
+}
+
+.word-card__head {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.word-card__icon {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  place-items: center;
+  border: 1px solid rgba(201, 164, 92, 0.3);
+  border-radius: 50%;
+  background: var(--gold-soft);
+  color: var(--gold);
+}
+
+.word-card__title {
+  margin-top: 2px;
+  font-family: var(--font-display);
+  font-size: 1.18rem;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.word-card__text {
+  margin-top: 12px;
+  padding-left: 12px;
+  border-left: 2px solid var(--gold);
+  font-family: var(--font-body);
+  font-size: 1.05rem;
+  font-style: italic;
+  line-height: 1.55;
+}
+
+.word-card__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.word-card__notebook {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .today-card {

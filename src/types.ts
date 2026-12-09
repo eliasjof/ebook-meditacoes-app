@@ -76,12 +76,28 @@ export interface Profile {
   onboarded: boolean;
 }
 
+export interface JournalEntry {
+  meditationId: string;
+  text: string;
+  word: string;
+  updatedAt: string;
+}
+
+export interface DailyWord {
+  date: string;
+  text: string;
+  meditationId?: string;
+  updatedAt: string;
+}
+
 export interface AppState {
   version: number;
   profile: Profile;
   settings: Settings;
   progress: Record<string, CompletionRecord>;
   bookmarks: string[];
+  journal: Record<string, JournalEntry>;
+  dailyWord: DailyWord | null;
 }
 
 export interface BadgeDefinition {

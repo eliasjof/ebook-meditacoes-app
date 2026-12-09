@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import {
   ArrowLeft,
@@ -14,11 +14,13 @@ import {
   Home,
   Lock,
   Minus,
+  PenLine,
   Play,
   Plus,
   Share2,
   Sparkles,
   Square,
+  Trash2,
   Trophy,
   Volume2
 } from "lucide-vue-next";
@@ -30,11 +32,14 @@ import LogoMark from "../components/LogoMark.vue";
 import {
   completedCount,
   daysUntil,
+  deleteJournalEntry,
+  getJournalEntry,
   hasListened,
   hasRead,
   isBookmarked,
   isUnlocked,
   markComplete,
+  saveJournalEntry,
   state,
   streak,
   toggleBookmark,
@@ -120,6 +125,113 @@ const celebrationMode = ref<"read" | "listen">("read");
 const newBadges = ref<BadgeDefinition[]>([]);
 const celebrationStreak = ref(0);
 const celebrationCompleted = ref(0);
+
+/* Spiritual journal ------------------------------------------------- */
+
+const journalText = ref("");
+const journalWord = ref("");
+const journalSavedAt = ref<string | null>(null);
+const confirmJournalDelete = ref(false);
+let journalTimer: ReturnType<typeof setTimeout> | undefined;
+let pendingJournal: { id: string; text: string; word: string } | null = null;
+
+const journalExisting = computed(() =>
+  entry.value ? Boolean(getJournalEntry(entry.value.id)) : false
+);
+
+const journalTime = computed(() => {
+  if (!journalSavedAt.value) return "";
+  return new Date(journalSavedAt.value).toLocaleTimeString(
+    state.settings.language === "it" ? "it-IT" : "pt-BR",
+    { hour: "2-digit", minute: "2-digit" }
+  );
+});
+
+function syncJournal() {
+  const existing = entry.value ? getJournalEntry(entry.value.id) : null;
+  journalText.value = existing?.text ?? "";
+  journalWord.value = existing?.word ?? "";
+  journalSavedAt.value = existing?.updatedAt ?? null;
+  confirmJournalDelete.value = false;
+}
+
+function saveSnapshot(
+  id: string,
+  text: string,
+  word: string,
+  notify: boolean
+): boolean {
+  const changed = saveJournalEntry(id, text, word);
+  if (entry.value?.id === id) {
+    const saved = getJournalEntry(id);
+    journalSavedAt.value = saved?.updatedAt ?? null;
+  }
+  if (notify) {
+    showToast(
+      changed ? t("journal.saved") : t("journal.deleted"),
+      "success"
+    );
+  }
+  return changed;
+}
+
+function flushPendingJournal() {
+  clearTimeout(journalTimer);
+  if (!pendingJournal) return;
+  const snapshot = pendingJournal;
+  pendingJournal = null;
+  saveSnapshot(snapshot.id, snapshot.text, snapshot.word, false);
+}
+
+function persistJournal(notify: boolean) {
+  if (!entry.value) return false;
+  clearTimeout(journalTimer);
+  pendingJournal = null;
+  return saveSnapshot(
+    entry.value.id,
+    journalText.value,
+    journalWord.value,
+    notify
+  );
+}
+
+function saveJournalNow() {
+  persistJournal(true);
+}
+
+function scheduleJournalSave() {
+  if (!entry.value) return;
+  clearTimeout(journalTimer);
+  const id = entry.value.id;
+  const text = journalText.value;
+  const word = journalWord.value;
+  pendingJournal = { id, text, word };
+  journalTimer = setTimeout(() => {
+    pendingJournal = null;
+    saveSnapshot(id, text, word, false);
+  }, 900);
+}
+
+function removeJournal() {
+  if (!entry.value) return;
+  clearTimeout(journalTimer);
+  pendingJournal = null;
+  deleteJournalEntry(entry.value.id);
+  journalText.value = "";
+  journalWord.value = "";
+  journalSavedAt.value = null;
+  confirmJournalDelete.value = false;
+  showToast(t("journal.deleted"), "success");
+}
+
+watch(
+  entry,
+  () => {
+    flushPendingJournal();
+    syncJournal();
+  },
+  { immediate: true }
+);
 
 function updateScroll() {
   isScrolled.value = window.scrollY > 84;
@@ -290,6 +402,7 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
+  flushPendingJournal();
   window.removeEventListener("scroll", updateScroll);
   window.removeEventListener("resize", updateScroll);
   stopSpeech();
@@ -547,6 +660,82 @@ onBeforeUnmount(() => {
         <button v-if="completed" type="button" class="completion-card__undo" @click="undoCompletion">
           {{ tComputed("meditation.unmark") }}
         </button>
+      </section>
+
+      <section class="journal-card card" aria-labelledby="journal-title">
+        <div class="journal-card__head">
+          <span class="journal-card__icon"><PenLine :size="19" /></span>
+          <div>
+            <p class="eyebrow">{{ tComputed("journal.eyebrow") }}</p>
+            <h2 id="journal-title" class="display journal-card__title">
+              {{ tComputed("journal.title") }}
+            </h2>
+          </div>
+        </div>
+
+        <p class="journal-card__hint">{{ tComputed("journal.hint") }}</p>
+
+        <label class="journal-field">
+          <span class="journal-field__label">{{ tComputed("journal.word_label") }}</span>
+          <input
+            v-model="journalWord"
+            class="input journal-word"
+            type="text"
+            maxlength="180"
+            :placeholder="t('journal.word_placeholder')"
+            @input="scheduleJournalSave"
+          />
+          <span class="journal-field__hint">{{ tComputed("journal.word_hint") }}</span>
+        </label>
+
+        <label class="journal-field">
+          <span class="journal-field__label">{{ tComputed("journal.note_label") }}</span>
+          <textarea
+            v-model="journalText"
+            class="journal-textarea"
+            rows="5"
+            maxlength="4000"
+            :placeholder="t('journal.placeholder')"
+            @input="scheduleJournalSave"
+          />
+        </label>
+
+        <div class="journal-card__foot">
+          <span class="journal-card__status">
+            <template v-if="journalSavedAt">
+              {{ t("journal.saved_at") }} {{ journalTime }}
+            </template>
+            <template v-else>{{ t("journal.autosave") }}</template>
+          </span>
+          <div class="journal-card__actions">
+            <template v-if="confirmJournalDelete">
+              <button type="button" class="btn btn--sm btn--outline" @click="confirmJournalDelete = false">
+                {{ t("common.cancel") }}
+              </button>
+              <button type="button" class="btn btn--sm btn--danger" @click="removeJournal">
+                {{ t("common.delete") }}
+              </button>
+            </template>
+            <template v-else>
+              <button
+                v-if="journalExisting"
+                type="button"
+                class="icon-btn icon-btn--ghost"
+                :aria-label="t('journal.delete')"
+                @click="confirmJournalDelete = true"
+              >
+                <Trash2 :size="17" />
+              </button>
+              <button type="button" class="btn btn--sm btn--primary" @click="saveJournalNow">
+                <PenLine :size="14" /> {{ t("journal.save") }}
+              </button>
+            </template>
+          </div>
+        </div>
+
+        <RouterLink to="/caderno" class="text-link journal-card__link">
+          {{ tComputed("journal.open_notebook") }} <ChevronRight :size="14" />
+        </RouterLink>
       </section>
 
       <RouterLink
@@ -1116,6 +1305,120 @@ onBeforeUnmount(() => {
   font-weight: 700;
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+.journal-card {
+  margin-top: 14px;
+  padding: 20px 17px 16px;
+  background:
+    radial-gradient(110% 80% at 100% 0%, var(--gold-soft), transparent 55%),
+    var(--surface);
+}
+
+.journal-card__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.journal-card__icon {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  place-items: center;
+  border: 1px solid rgba(201, 164, 92, 0.3);
+  border-radius: 14px;
+  background: var(--gold-soft);
+  color: var(--gold);
+}
+
+.journal-card__title {
+  margin-top: 2px;
+  font-size: 1.55rem;
+  line-height: 1.05;
+}
+
+.journal-card__hint {
+  margin-top: 11px;
+  color: var(--muted);
+  font-family: var(--font-body);
+  font-size: 0.82rem;
+  line-height: 1.65;
+}
+
+.journal-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 16px;
+}
+
+.journal-field__label {
+  color: var(--muted);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.journal-textarea {
+  width: 100%;
+  min-height: 132px;
+  padding: 14px;
+  resize: vertical;
+  border: 1px solid var(--line-strong);
+  border-radius: 15px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  line-height: 1.7;
+  outline: none;
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.journal-textarea:focus,
+.journal-word:focus {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px var(--gold-soft);
+}
+
+.journal-word {
+  background: var(--surface-2);
+}
+
+.journal-field__hint {
+  color: var(--muted);
+  font-size: 0.66rem;
+  line-height: 1.5;
+}
+
+.journal-card__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 14px;
+  flex-wrap: wrap;
+}
+
+.journal-card__status {
+  color: var(--muted);
+  font-size: 0.65rem;
+  font-weight: 600;
+}
+
+.journal-card__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.journal-card__link {
+  margin-top: 14px;
 }
 
 .next-reading {

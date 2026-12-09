@@ -125,6 +125,11 @@ const translations: Translations = {
   "profile.reset_confirm": { pt: "Seu progresso e seus favoritos serão apagados. Esta ação não pode ser desfeita.", it: "Il tuo progresso e i tuoi preferiti saranno cancellati. Questa azione non può essere annullata." },
   "profile.reset_button": { pt: "Recomeçar", it: "Ricominiciare" },
   "profile.favorites": { pt: "Favoritos", it: "Preferiti" },
+  "profile.notebook": { pt: "Meu caderno", it: "Il mio quaderno" },
+  "profile.notebook_hint": {
+    pt: "Todas as suas anotações espirituais em um só lugar",
+    it: "Tutte le tue note spirituali in un unico posto"
+  },
   "profile.no_favorites": { pt: "Nenhum favorito ainda", it: "Nessun preferito ancora" },
   "profile.favorites_hint": { pt: "Toque no marcador de uma meditação para guardá-la aqui.", it: "Tocca il segnalibro di una meditazione per salvarla qui." },
   "profile.guide": { pt: "Como rezar", it: "Come pregare" },
@@ -162,6 +167,96 @@ const translations: Translations = {
   "meditation.already_prayed": { pt: "Você já rezou este encontro. Pode voltar sempre.", it: "Hai già pregato questo incontro. Puoi tornarci quando vuoi." },
   "meditation.for_heart": { pt: "Para guardar no coração", it: "Da custodire nel cuore" },
   "meditation.read_meditation": { pt: "Ler meditação", it: "Leggi la meditazione" },
+
+  // Spiritual journal
+  "journal.eyebrow": { pt: "Diário espiritual", it: "Diario spirituale" },
+  "journal.title": { pt: "O que ficou no coração?", it: "Cosa è rimasto nel cuore?" },
+  "journal.hint": {
+    pt: "Escreva com calma o que esta meditação despertou em você. Suas anotações ficam salvas apenas neste dispositivo.",
+    it: "Scrivi con calma ciò che questa meditazione ha suscitato in te. Le tue note restano salvate solo su questo dispositivo."
+  },
+  "journal.placeholder": {
+    pt: "Hoje, esta Palavra me disse…",
+    it: "Oggi questa Parola mi ha detto…"
+  },
+  "journal.note_label": { pt: "Minhas anotações", it: "Le mie annotazioni" },
+  "journal.word_label": {
+    pt: "O que quero viver/lembrar hoje",
+    it: "Ciò che voglio vivere/ricordare oggi"
+  },
+  "journal.word_placeholder": {
+    pt: "Uma frase curta para lembrar durante o dia…",
+    it: "Una frase breve da ricordare durante il giorno…"
+  },
+  "journal.word_hint": {
+    pt: "Se esta é a meditação de hoje, a palavra também aparece na tela inicial.",
+    it: "Se questa è la meditazione di oggi, la parola appare anche nella schermata iniziale."
+  },
+  "journal.save": { pt: "Salvar anotação", it: "Salva nota" },
+  "journal.saved": { pt: "Anotação salva.", it: "Nota salvata." },
+  "journal.saved_at": { pt: "Salvo às", it: "Salvato alle" },
+  "journal.delete": { pt: "Apagar anotação", it: "Elimina nota" },
+  "journal.deleted": { pt: "Anotação apagada.", it: "Nota eliminata." },
+  "journal.open_notebook": { pt: "Abrir meu caderno", it: "Apri il mio quaderno" },
+  "journal.autosave": {
+    pt: "Salvo automaticamente neste dispositivo",
+    it: "Salvato automaticamente su questo dispositivo"
+  },
+
+  // Notebook view
+  "page.notebook": { pt: "Caderno", it: "Quaderno" },
+  "notebook.title": { pt: "Meu caderno", it: "Il mio quaderno" },
+  "notebook.progress_title": { pt: "Dias com anotação", it: "Giorni con note" },
+  "notebook.progress_text": {
+    pt: "dias do caminho com algo escrito",
+    it: "giorni del cammino con qualcosa di scritto"
+  },
+  "notebook.delete_confirm": {
+    pt: "Apagar esta anotação? Esta ação não pode ser desfeita.",
+    it: "Eliminare questa nota? Questa azione non può essere annullata."
+  },
+  "notebook.subtitle": {
+    pt: "Suas anotações espirituais, organizadas pelo dia do Advento em que nasceram.",
+    it: "Le tue note spirituali, ordinate secondo il giorno d'Avvento in cui sono nate."
+  },
+  "notebook.entries": { pt: "anotações", it: "note" },
+  "notebook.words": { pt: "palavras", it: "parole" },
+  "notebook.search": { pt: "Buscar nas anotações…", it: "Cerca nelle note…" },
+  "notebook.no_results": { pt: "Nenhuma anotação encontrada.", it: "Nessuna nota trovata." },
+  "notebook.no_results_hint": { pt: "Tente buscar por outra palavra.", it: "Prova a cercare un'altra parola." },
+  "notebook.empty_title": { pt: "Seu caderno está em branco", it: "Il tuo quaderno è vuoto" },
+  "notebook.empty_text": {
+    pt: "Ao final de cada meditação você encontra um espaço para escrever o que ficou no coração.",
+    it: "Alla fine di ogni meditazione trovi uno spazio per scrivere ciò che è rimasto nel cuore."
+  },
+  "notebook.empty_cta": { pt: "Ir para a meditação de hoje", it: "Vai alla meditazione di oggi" },
+  "notebook.word_label": { pt: "O que quero viver/lembrar", it: "Ciò che voglio vivere/ricordare" },
+  "notebook.updated": { pt: "Atualizado em", it: "Aggiornato il" },
+  "notebook.open": { pt: "Abrir meditação", it: "Apri meditazione" },
+  "notebook.delete": { pt: "Apagar anotação", it: "Elimina nota" },
+  "notebook.deleted": { pt: "Anotação apagada.", it: "Nota eliminata." },
+  "notebook.clear_word": { pt: "Remover palavra", it: "Rimuovi parola" },
+  "notebook.word_cleared": { pt: "Palavra removida.", it: "Parola rimossa." },
+  "notebook.today_word": { pt: "O que quero viver/lembrar hoje", it: "Ciò che voglio vivere/ricordare oggi" },
+  "notebook.showing": { pt: "anotações encontradas", it: "note trovate" },
+
+  // Home – word to live
+  "home.word_eyebrow": { pt: "Para lembrar durante o dia", it: "Da ricordare durante il giorno" },
+  "home.word_title": { pt: "O que quero viver/lembrar hoje", it: "Ciò che voglio vivere/ricordare oggi" },
+  "home.word_placeholder": {
+    pt: "Escreva uma palavra ou um propósito para hoje…",
+    it: "Scrivi una parola o un proposito per oggi…"
+  },
+  "home.word_save": { pt: "Guardar", it: "Custodisci" },
+  "home.word_saved": { pt: "Palavra guardada para hoje.", it: "Parola custodita per oggi." },
+  "home.word_hint": {
+    pt: "Esta palavra ficará aqui sempre que você abrir o aplicativo.",
+    it: "Questa parola resterà qui ogni volta che apri l'applicazione."
+  },
+  "home.word_from": { pt: "Da meditação", it: "Dalla meditazione" },
+  "home.notebook": { pt: "Meu caderno", it: "Il mio quaderno" },
+  "home.last_note": { pt: "Última anotação", it: "Ultima nota" },
+  "home.open_notebook": { pt: "Ver caderno", it: "Vedi quaderno" },
 
   // Audio player
   "audio.play": { pt: "Retomar áudio", it: "Riprendi audio" },

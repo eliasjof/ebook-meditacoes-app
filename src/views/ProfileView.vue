@@ -9,6 +9,7 @@ import {
   Info,
   Monitor,
   Moon,
+  NotebookPen,
   Pencil,
   RotateCcw,
   Sun,
@@ -321,6 +322,14 @@ function confirmReset() {
     </section>
 
     <section class="links-card card mt-24">
+      <RouterLink to="/caderno" class="link-row">
+        <span class="link-row__icon"><NotebookPen :size="17" /></span>
+        <span class="link-row__body">
+          <strong>{{ tComputed("profile.notebook") }}</strong>
+          <span>{{ tComputed("profile.notebook_hint") }}</span>
+        </span>
+        <ChevronRight :size="17" />
+      </RouterLink>
       <RouterLink to="/guia" class="link-row">
         <span class="link-row__icon"><Info :size="17" /></span>
         <span class="link-row__body">

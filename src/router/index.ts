@@ -9,6 +9,7 @@ import ProfileView from "../views/ProfileView.vue";
 import GuideView from "../views/GuideView.vue";
 import AboutView from "../views/AboutView.vue";
 import WelcomeView from "../views/WelcomeView.vue";
+import NotebookView from "../views/NotebookView.vue";
 
 function translateRouteTitle(key: string): string {
   return translate(key);
@@ -52,6 +53,12 @@ const router = createRouter({
       name: "guide",
       component: GuideView,
       meta: { titleKey: "page.guide", showNav: false }
+    },
+    {
+      path: "/caderno",
+      name: "notebook",
+      component: NotebookView,
+      meta: { titleKey: "page.notebook", showNav: false }
     },
     {
       path: "/sobre",

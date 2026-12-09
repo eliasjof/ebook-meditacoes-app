@@ -19,6 +19,8 @@ import type {
   AppState,
   BadgeDefinition,
   CompletionRecord,
+  DailyWord,
+  JournalEntry,
   Meditation,
   Profile,
   Settings,
@@ -55,7 +57,9 @@ function defaultState(): AppState {
       language: "pt"
     },
     progress: {},
-    bookmarks: []
+    bookmarks: [],
+    journal: {},
+    dailyWord: null
   };
 }
 
@@ -75,7 +79,15 @@ function loadState(): AppState {
       profile: { ...base.profile, ...(parsed.profile ?? {}) },
       settings,
       progress: parsed.progress ?? {},
-      bookmarks: Array.isArray(parsed.bookmarks) ? parsed.bookmarks : []
+      bookmarks: Array.isArray(parsed.bookmarks) ? parsed.bookmarks : [],
+      journal:
+        parsed.journal && typeof parsed.journal === "object"
+          ? parsed.journal
+          : {},
+      dailyWord:
+        parsed.dailyWord && typeof parsed.dailyWord === "object"
+          ? parsed.dailyWord
+          : null
     };
   } catch {
     return base;
@@ -321,6 +333,98 @@ export function toggleBookmark(id: string): boolean {
   state.bookmarks.push(id);
   return true;
 }
+
+/* ------------------------------------------------------------------ */
+/* Spiritual journal and "word to live today"                          */
+/* ------------------------------------------------------------------ */
+
+export interface JournalItem {
+  entry: JournalEntry;
+  meditation: Meditation;
+}
+
+export const journalEntries = computed<JournalItem[]>(() =>
+  Object.values(state.journal)
+    .map((entry) => ({
+      entry,
+      meditation: getMeditation(entry.meditationId)
+    }))
+    .filter((item): item is JournalItem => Boolean(item.meditation))
+    .sort(
+      (a, b) =>
+        b.meditation.date.localeCompare(a.meditation.date) ||
+        b.entry.updatedAt.localeCompare(a.entry.updatedAt)
+    )
+);
+
+export const journalCount = computed(() => journalEntries.value.length);
+
+export const todayWord = computed<DailyWord | null>(() =>
+  state.dailyWord?.date === todayISO.value ? state.dailyWord : null
+);
+
+export const lastWord = computed<DailyWord | null>(() => state.dailyWord);
+
+export function getJournalEntry(id: string): JournalEntry | null {
+  return state.journal[id] ?? null;
+}
+
+export function saveJournalEntry(
+  id: string,
+  text: string,
+  word: string
+): boolean {
+  const cleanText = text.trim();
+  const cleanWord = word.trim().slice(0, 180);
+  if (!cleanText && !cleanWord) {
+    delete state.journal[id];
+    return false;
+  }
+  state.journal[id] = {
+    meditationId: id,
+    text: cleanText,
+    word: cleanWord,
+    updatedAt: new Date().toISOString()
+  };
+  const meditation = getMeditation(id);
+  if (meditation?.date === todayISO.value) {
+    if (cleanWord) saveDailyWord(cleanWord, id);
+    else if (!state.dailyWord || state.dailyWord.meditationId === id) {
+      clearDailyWord();
+    }
+  }
+  return true;
+}
+
+export function deleteJournalEntry(id: string): void {
+  delete state.journal[id];
+  const meditation = getMeditation(id);
+  if (
+    meditation?.date === todayISO.value &&
+    (!state.dailyWord || state.dailyWord.meditationId === id)
+  ) {
+    clearDailyWord();
+  }
+}
+
+export function saveDailyWord(text: string, meditationId?: string): void {
+  const clean = text.trim().slice(0, 180);
+  if (!clean) {
+    state.dailyWord = null;
+    return;
+  }
+  state.dailyWord = {
+    date: todayISO.value,
+    text: clean,
+    meditationId,
+    updatedAt: new Date().toISOString()
+  };
+}
+
+export function clearDailyWord(): void {
+  state.dailyWord = null;
+}
+
 
 export interface WeekProgress {
   week: number;
@@ -581,6 +685,8 @@ export function resetEverything(): void {
   state.settings = fresh.settings;
   state.progress = {};
   state.bookmarks = [];
+  state.journal = {};
+  state.dailyWord = null;
   applyTheme();
   applyFontScale();
 }

@@ -271,6 +271,11 @@ ol {
   background: transparent;
 }
 
+.btn--danger {
+  background: #a34343;
+  color: #fff;
+}
+
 .btn--ghost {
   min-height: 40px;
   padding: 0 12px;
