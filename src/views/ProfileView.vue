@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import {
-  Bookmark,
   Check,
   ChevronRight,
   Database,
@@ -21,9 +20,7 @@ import {
   Volume2
 } from "lucide-vue-next";
 import LogoMark from "../components/LogoMark.vue";
-import MeditationRow from "../components/MeditationRow.vue";
 import {
-  bookmarkedEntries,
   completedCount,
   displayName,
   exportBackupJSON,
@@ -148,7 +145,7 @@ async function onImportFile(event: Event) {
     const parsed: unknown = JSON.parse(await file.text());
     const result = mergeBackup(parsed);
     showToast(
-      `${t("profile.import_done")} ${result.progress} ${t("profile.meetings")}, ${result.journal} ${t("notebook.entries")}.`,
+      `${t("profile.import_done")} ${result.progress} ${t("profile.meetings")}, ${result.journal} ${t("notebook.entries")}, ${result.bookmarks} ${t("notebook.favorites").toLowerCase()}.`,
       "success"
     );
   } catch {
@@ -377,29 +374,6 @@ async function onImportFile(event: Event) {
         class="sr-only"
         @change="onImportFile"
       />
-    </section>
-
-    <section class="favorites-section mt-24">
-      <div class="section-head">
-        <div>
-          <p class="eyebrow">{{ tComputed("common.saved") }}</p>
-          <h2 class="section-title">{{ tComputed("profile.favorites") }}</h2>
-        </div>
-        <span class="chip"><Bookmark :size="12" /> {{ bookmarkedEntries.length }}</span>
-      </div>
-      <div v-if="bookmarkedEntries.length" class="favorites-list card">
-        <MeditationRow
-          v-for="entry in bookmarkedEntries"
-          :key="entry.id"
-          :entry="entry"
-          show-week
-        />
-      </div>
-      <div v-else class="empty card">
-        <Bookmark :size="22" />
-        <strong>{{ tComputed("profile.no_favorites") }}</strong>
-        <p>{{ tComputed("profile.favorites_hint") }}</p>
-      </div>
     </section>
 
     <section class="links-card card mt-24">
@@ -692,37 +666,6 @@ async function onImportFile(event: Event) {
 
 .setting-row--danger .setting-label {
   color: var(--rose);
-}
-
-.section-head {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 10px;
-}
-
-.section-head .section-title {
-  margin-top: 2px;
-}
-
-.favorites-list {
-  padding: 4px;
-}
-
-.favorites-list :deep(.list-row + .list-row) {
-  border-top: 1px solid var(--line);
-  border-radius: 0;
-}
-
-.empty {
-  padding: 26px 20px;
-}
-
-.empty p {
-  max-width: 26ch;
-  font-size: 0.72rem;
-  line-height: 1.5;
 }
 
 .links-card {

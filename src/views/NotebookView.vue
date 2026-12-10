@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   BookMarked,
   BookOpen,
+  Bookmark,
   ChevronRight,
   PenLine,
   Search,
@@ -12,8 +13,10 @@ import {
   X
 } from "lucide-vue-next";
 import LogoMark from "../components/LogoMark.vue";
+import MeditationRow from "../components/MeditationRow.vue";
 import ProgressRing from "../components/ProgressRing.vue";
 import {
+  bookmarkedEntries,
   deleteJournalEntry,
   featuredEntry,
   journalCount,
@@ -146,6 +149,32 @@ function removeEntry(id: string) {
           <span class="chip"><PenLine :size="12" /> {{ wordCount }} {{ t("notebook.words") }}</span>
           <span class="chip"><BookOpen :size="12" /> {{ notesCount }} {{ t("notebook.entries") }}</span>
         </div>
+      </div>
+    </section>
+
+    <section
+      v-if="bookmarkedEntries.length && !hasSearch"
+      class="notebook-favorites"
+      aria-labelledby="notebook-favorites-title"
+    >
+      <header class="notebook-favorites__head">
+        <div>
+          <p class="eyebrow">{{ tComputed("common.saved") }}</p>
+          <h2 id="notebook-favorites-title" class="section-title">
+            {{ tComputed("notebook.favorites") }}
+          </h2>
+        </div>
+        <span class="chip">
+          <Bookmark :size="12" /> {{ bookmarkedEntries.length }}
+        </span>
+      </header>
+      <div class="notebook-favorites__list card">
+        <MeditationRow
+          v-for="entry in bookmarkedEntries"
+          :key="entry.id"
+          :entry="entry"
+          show-week
+        />
       </div>
     </section>
 
@@ -335,6 +364,32 @@ function removeEntry(id: string) {
   flex-wrap: wrap;
   gap: 5px;
   margin-top: 5px;
+}
+
+.notebook-favorites {
+  margin-top: 22px;
+}
+
+.notebook-favorites__head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.notebook-favorites__head .section-title {
+  margin-top: 2px;
+  font-size: 1.3rem;
+}
+
+.notebook-favorites__list {
+  padding: 4px;
+}
+
+.notebook-favorites__list :deep(.list-row + .list-row) {
+  border-top: 1px solid var(--line);
+  border-radius: 0;
 }
 
 .notebook-search {

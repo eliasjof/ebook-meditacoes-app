@@ -14,7 +14,7 @@ const translations: Translations = {
   // Navigation
   "nav.today": { pt: "Hoje", it: "Oggi" },
   "nav.path": { pt: "Caminho", it: "Cammino" },
-  "nav.notebook": { pt: "Caderno", it: "Quaderno" },
+  "nav.notebook": { pt: "Diário", it: "Diario" },
   "nav.progress": { pt: "Progresso", it: "Progresso" },
   "nav.profile": { pt: "Perfil", it: "Profilo" },
 
@@ -126,10 +126,10 @@ const translations: Translations = {
   "profile.reset_confirm": { pt: "Seu progresso e seus favoritos serão apagados. Esta ação não pode ser desfeita.", it: "Il tuo progresso e i tuoi preferiti saranno cancellati. Questa azione non può essere annullata." },
   "profile.reset_button": { pt: "Recomeçar", it: "Ricominiciare" },
   "profile.favorites": { pt: "Favoritos", it: "Preferiti" },
-  "profile.notebook": { pt: "Meu caderno", it: "Il mio quaderno" },
+  "profile.notebook": { pt: "Meu diário", it: "Il mio diario" },
   "profile.notebook_hint": {
-    pt: "Todas as suas anotações espirituais em um só lugar",
-    it: "Tutte le tue note spirituali in un unico posto"
+    pt: "Seu diário espiritual e seus favoritos em um só lugar",
+    it: "Il tuo diario spirituale e i tuoi preferiti in un unico posto"
   },
   "profile.no_favorites": { pt: "Nenhum favorito ainda", it: "Nessun preferito ancora" },
   "profile.favorites_hint": { pt: "Toque no marcador de uma meditação para guardá-la aqui.", it: "Tocca il segnalibro di una meditazione per salvarla qui." },
@@ -148,7 +148,7 @@ const translations: Translations = {
   "profile.free_mode_active": { pt: "Modo livre ativo.", it: "Modalità libera attiva." },
   "profile.about_hint": { pt: "Fonte, créditos e privacidade.", it: "Fonte, crediti e privacy." },
   "profile.name_updated": { pt: "Nome atualizado.", it: "Nome aggiornato." },
-  "profile.villaregia": { pt: "Site da Comunidade de Villaregia", it: "Sito della Comunità di Villaregia" },
+  "profile.villaregia": { pt: "Site CMV", it: "Sito CMV" },
   "profile.villaregia_hint": { pt: "Notícias, missão e conteúdo original", it: "Notizie, missione e contenuto originale" },
   "profile.data": { pt: "Dados e sincronização", it: "Dati e sincronizzazione" },
   "profile.data_hint": { pt: "Leve seu progresso e seu diário para outro navegador ou dispositivo.", it: "Porta i tuoi progressi e il tuo diario su un altro browser o dispositivo." },
@@ -209,15 +209,16 @@ const translations: Translations = {
   "journal.saved_at": { pt: "Salvo às", it: "Salvato alle" },
   "journal.delete": { pt: "Apagar anotação", it: "Elimina nota" },
   "journal.deleted": { pt: "Anotação apagada.", it: "Nota eliminata." },
-  "journal.open_notebook": { pt: "Abrir meu caderno", it: "Apri il mio quaderno" },
+  "journal.open_notebook": { pt: "Abrir meu diário", it: "Apri il mio diario" },
   "journal.autosave": {
     pt: "Salvo automaticamente neste dispositivo",
     it: "Salvato automaticamente su questo dispositivo"
   },
 
   // Notebook view
-  "page.notebook": { pt: "Caderno", it: "Quaderno" },
-  "notebook.title": { pt: "Meu caderno", it: "Il mio quaderno" },
+  "page.notebook": { pt: "Diário", it: "Diario" },
+  "notebook.title": { pt: "Meu diário", it: "Il mio diario" },
+  "notebook.favorites": { pt: "Favoritos", it: "Preferiti" },
   "notebook.progress_title": { pt: "Dias com anotação", it: "Giorni con note" },
   "notebook.progress_text": {
     pt: "dias do caminho com algo escrito",
@@ -240,7 +241,7 @@ const translations: Translations = {
   "notebook.clear_search": { pt: "Limpar busca", it: "Cancella ricerca" },
   "notebook.no_results": { pt: "Nenhuma anotação encontrada.", it: "Nessuna nota trovata." },
   "notebook.no_results_hint": { pt: "Tente buscar por outra palavra.", it: "Prova a cercare un'altra parola." },
-  "notebook.empty_title": { pt: "Seu caderno está em branco", it: "Il tuo quaderno è vuoto" },
+  "notebook.empty_title": { pt: "Seu diário está em branco", it: "Il tuo diario è vuoto" },
   "notebook.empty_text": {
     pt: "Ao final de cada meditação você encontra um espaço para escrever o que ficou no coração.",
     it: "Alla fine di ogni meditazione trovi uno spazio per scrivere ciò che è rimasto nel cuore."
@@ -271,9 +272,9 @@ const translations: Translations = {
     it: "Questa parola resterà qui ogni volta che apri l'applicazione."
   },
   "home.word_from": { pt: "Da meditação", it: "Dalla meditazione" },
-  "home.notebook": { pt: "Meu caderno", it: "Il mio quaderno" },
+  "home.notebook": { pt: "Meu diário", it: "Il mio diario" },
   "home.last_note": { pt: "Última anotação", it: "Ultima nota" },
-  "home.open_notebook": { pt: "Ver caderno", it: "Vedi quaderno" },
+  "home.open_notebook": { pt: "Ver diário", it: "Vedi diario" },
 
   // Audio player
   "audio.play": { pt: "Retomar áudio", it: "Riprendi audio" },
