@@ -88,7 +88,6 @@ function goBack() {
             <span class="step__number">{{ step.number }}</span>
             <span class="step__titles">
               <span class="step__title">{{ step.title }}</span>
-              <span v-if="step.italian" class="step__italian">{{ step.italian }}</span>
             </span>
             <ChevronDown :size="18" class="step__chevron" aria-hidden="true" />
           </button>

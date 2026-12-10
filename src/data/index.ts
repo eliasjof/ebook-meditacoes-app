@@ -92,7 +92,7 @@ function normalizeSection(section: MultiLangSection, lang: Language): Meditation
   return {
     number: section.number,
     slug: section.slug,
-    title: getText(section.title, "it"),
+    title: getText(section.title, lang),
     label: getText(section.title, lang),
     paragraphs: getParagraphs(section.paragraphs, lang),
     list: section.list ? getParagraphs(section.list, lang).map(p => p.text) : undefined

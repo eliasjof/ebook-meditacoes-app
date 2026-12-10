@@ -4,6 +4,9 @@ import {
   Bookmark,
   Check,
   ChevronRight,
+  Database,
+  Download,
+  ExternalLink,
   Gauge,
   Globe,
   Info,
@@ -13,6 +16,7 @@ import {
   Pencil,
   RotateCcw,
   Sun,
+  Upload,
   User,
   Volume2
 } from "lucide-vue-next";
@@ -22,6 +26,8 @@ import {
   bookmarkedEntries,
   completedCount,
   displayName,
+  exportBackupJSON,
+  mergeBackup,
   resetProgress,
   setProfile,
   state,
@@ -39,6 +45,7 @@ const speech = useSpeech();
 const editingName = ref(false);
 const nameDraft = ref(state.profile.name);
 const showReset = ref(false);
+const fileInput = ref<HTMLInputElement | null>(null);
 const { tComputed, t } = useI18n();
 
 const initial = computed(() =>
@@ -111,6 +118,42 @@ function confirmReset() {
   resetProgress();
   showReset.value = false;
   showToast(tComputed("profile.reset_toast").value, "success");
+}
+
+function exportData() {
+  const blob = new Blob([exportBackupJSON()], {
+    type: "application/json;charset=utf-8"
+  });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `cmv-meditacoes-${new Date().toISOString().slice(0, 10)}.json`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+  showToast(tComputed("profile.export_done").value, "success");
+}
+
+function openImportPicker() {
+  fileInput.value?.click();
+}
+
+async function onImportFile(event: Event) {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0];
+  input.value = "";
+  if (!file) return;
+  try {
+    const parsed: unknown = JSON.parse(await file.text());
+    const result = mergeBackup(parsed);
+    showToast(
+      `${t("profile.import_done")} ${result.progress} ${t("profile.meetings")}, ${result.journal} ${t("notebook.entries")}.`,
+      "success"
+    );
+  } catch {
+    showToast(tComputed("profile.import_error").value, "error");
+  }
 }
 </script>
 
@@ -298,6 +341,44 @@ function confirmReset() {
       </button>
     </section>
 
+    <section class="settings-card card">
+      <div class="settings-card__head">
+        <span class="settings-card__icon"><Database :size="18" /></span>
+        <div>
+          <h2>{{ tComputed("profile.data") }}</h2>
+          <p>{{ tComputed("profile.data_hint") }}</p>
+        </div>
+      </div>
+
+      <button type="button" class="setting-row" @click="exportData">
+        <span class="setting-row__body">
+          <span class="setting-label">{{ tComputed("profile.export") }}</span>
+          <span class="setting-hint">
+            {{ tComputed("profile.export_hint") }}
+          </span>
+        </span>
+        <Download :size="17" />
+      </button>
+
+      <button type="button" class="setting-row" @click="openImportPicker">
+        <span class="setting-row__body">
+          <span class="setting-label">{{ tComputed("profile.import") }}</span>
+          <span class="setting-hint">
+            {{ tComputed("profile.import_hint") }}
+          </span>
+        </span>
+        <Upload :size="17" />
+      </button>
+
+      <input
+        ref="fileInput"
+        type="file"
+        accept="application/json,.json"
+        class="sr-only"
+        @change="onImportFile"
+      />
+    </section>
+
     <section class="favorites-section mt-24">
       <div class="section-head">
         <div>
@@ -322,6 +403,19 @@ function confirmReset() {
     </section>
 
     <section class="links-card card mt-24">
+      <a
+        href="https://www.villaregia.org/#"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="link-row"
+      >
+        <span class="link-row__icon"><Globe :size="17" /></span>
+        <span class="link-row__body">
+          <strong>{{ tComputed("profile.villaregia") }}</strong>
+          <span>{{ tComputed("profile.villaregia_hint") }}</span>
+        </span>
+        <ExternalLink :size="17" />
+      </a>
       <RouterLink to="/caderno" class="link-row">
         <span class="link-row__icon"><NotebookPen :size="17" /></span>
         <span class="link-row__body">

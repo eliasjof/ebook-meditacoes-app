@@ -30,7 +30,6 @@ const {
   finished,
   currentText,
   currentSectionLabel,
-  currentSectionTitle,
   voiceName,
   progress,
   positionLabel,
@@ -221,7 +220,6 @@ onBeforeUnmount(() => {
                 {{ currentSectionLabel || tComputed("audio.meditation") }}
               </p>
               <h2 class="speech-sheet__title">{{ entry.title }}</h2>
-              <p class="speech-sheet__italian">{{ currentSectionTitle }}</p>
 
               <div class="waveform" :class="{ 'is-playing': playing }" aria-hidden="true">
                 <span

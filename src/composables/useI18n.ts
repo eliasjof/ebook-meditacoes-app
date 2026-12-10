@@ -148,6 +148,17 @@ const translations: Translations = {
   "profile.free_mode_active": { pt: "Modo livre ativo.", it: "Modalità libera attiva." },
   "profile.about_hint": { pt: "Fonte, créditos e privacidade.", it: "Fonte, crediti e privacy." },
   "profile.name_updated": { pt: "Nome atualizado.", it: "Nome aggiornato." },
+  "profile.villaregia": { pt: "Site da Comunidade de Villaregia", it: "Sito della Comunità di Villaregia" },
+  "profile.villaregia_hint": { pt: "Notícias, missão e conteúdo original", it: "Notizie, missione e contenuto originale" },
+  "profile.data": { pt: "Dados e sincronização", it: "Dati e sincronizzazione" },
+  "profile.data_hint": { pt: "Leve seu progresso e seu diário para outro navegador ou dispositivo.", it: "Porta i tuoi progressi e il tuo diario su un altro browser o dispositivo." },
+  "profile.export": { pt: "Exportar dados", it: "Esporta dati" },
+  "profile.export_hint": { pt: "Salva um arquivo com progresso, favoritos e diário.", it: "Salva un file con progressi, preferiti e diario." },
+  "profile.export_done": { pt: "Arquivo exportado.", it: "File esportato." },
+  "profile.import": { pt: "Importar e mesclar", it: "Importa e unisci" },
+  "profile.import_hint": { pt: "Escolha o arquivo exportado em outro dispositivo. Os dados são somados, sem apagar o que já existe.", it: "Scegli il file esportato su un altro dispositivo. I dati vengono uniti, senza cancellare quelli esistenti." },
+  "profile.import_done": { pt: "Dados mesclados:", it: "Dati uniti:" },
+  "profile.import_error": { pt: "Não foi possível ler este arquivo.", it: "Impossibile leggere questo file." },
 
   // Meditation view
   "meditation.read": { pt: "Marcar como lido", it: "Segna come letto" },

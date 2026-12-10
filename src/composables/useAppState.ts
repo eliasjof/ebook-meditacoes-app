@@ -691,6 +691,251 @@ export function resetEverything(): void {
   applyFontScale();
 }
 
+/* ------------------------------------------------------------------ */
+/* Backup: export / import with merge across devices and browsers      */
+/* ------------------------------------------------------------------ */
+
+export interface BackupPayload {
+  app: "cmv-meditacoes";
+  version: number;
+  exportedAt: string;
+  profile: Profile;
+  progress: Record<string, CompletionRecord>;
+  bookmarks: string[];
+  journal: Record<string, JournalEntry>;
+  dailyWord: DailyWord | null;
+}
+
+export interface MergeResult {
+  progress: number;
+  journal: number;
+  bookmarks: number;
+}
+
+export function createBackup(): BackupPayload {
+  return {
+    app: "cmv-meditacoes",
+    version: state.version,
+    exportedAt: new Date().toISOString(),
+    profile: { ...state.profile },
+    progress: JSON.parse(
+      JSON.stringify(state.progress)
+    ) as Record<string, CompletionRecord>,
+    bookmarks: [...state.bookmarks],
+    journal: JSON.parse(JSON.stringify(state.journal)) as Record<
+      string,
+      JournalEntry
+    >,
+    dailyWord: state.dailyWord ? { ...state.dailyWord } : null
+  };
+}
+
+export function exportBackupJSON(): string {
+  return JSON.stringify(createBackup(), null, 2);
+}
+
+function earliestDate(a?: string, b?: string): string | undefined {
+  if (!a) return b;
+  if (!b) return a;
+  return new Date(a).getTime() <= new Date(b).getTime() ? a : b;
+}
+
+function mergeCompletionRecord(
+  a: CompletionRecord,
+  b: CompletionRecord
+): CompletionRecord {
+  const newest =
+    new Date(a.completedAt).getTime() >= new Date(b.completedAt).getTime()
+      ? a
+      : b;
+  return {
+    completedAt: earliestDate(a.completedAt, b.completedAt) as string,
+    readAt: earliestDate(a.readAt, b.readAt),
+    listenedAt: earliestDate(a.listenedAt, b.listenedAt),
+    lastMode: newest.lastMode
+  };
+}
+
+function normalizeBackupRecord(raw: unknown): CompletionRecord | null {
+  if (!raw || typeof raw !== "object") return null;
+  const input = raw as Partial<CompletionRecord>;
+  if (typeof input.completedAt !== "string" || !input.completedAt) return null;
+  return {
+    completedAt: input.completedAt,
+    readAt: typeof input.readAt === "string" ? input.readAt : undefined,
+    listenedAt:
+      typeof input.listenedAt === "string" ? input.listenedAt : undefined,
+    lastMode: input.lastMode === "listen" ? "listen" : "read"
+  };
+}
+
+function mergeJournalText(a: string, b: string): string {
+  const left = a.trim();
+  const right = b.trim();
+  if (!left) return right;
+  if (!right) return left;
+  if (left === right) return right;
+  if (left.includes(right)) return left;
+  if (right.includes(left)) return right;
+  return `${left}\n\n${right}`;
+}
+
+function mergeJournalEntry(a: JournalEntry, b: JournalEntry): JournalEntry {
+  const newer =
+    new Date(a.updatedAt).getTime() >= new Date(b.updatedAt).getTime() ? a : b;
+  const older = newer === a ? b : a;
+  return {
+    meditationId: newer.meditationId || older.meditationId,
+    text: mergeJournalText(older.text, newer.text),
+    word: newer.word.trim() ? newer.word : older.word,
+    updatedAt: newer.updatedAt
+  };
+}
+
+function normalizeBackupJournal(id: string, raw: unknown): JournalEntry | null {
+  if (!raw || typeof raw !== "object") return null;
+  const input = raw as Partial<JournalEntry>;
+  const text = typeof input.text === "string" ? input.text.trim() : "";
+  const word = typeof input.word === "string" ? input.word.trim() : "";
+  if (!text && !word) return null;
+  return {
+    meditationId:
+      typeof input.meditationId === "string" && input.meditationId
+        ? input.meditationId
+        : id,
+    text,
+    word,
+    updatedAt:
+      typeof input.updatedAt === "string"
+        ? input.updatedAt
+        : new Date().toISOString()
+  };
+}
+
+function normalizeBackupDailyWord(raw: unknown): DailyWord | null {
+  if (!raw || typeof raw !== "object") return null;
+  const input = raw as Partial<DailyWord>;
+  if (typeof input.date !== "string" || typeof input.text !== "string") {
+    return null;
+  }
+  const text = input.text.trim().slice(0, 180);
+  if (!text) return null;
+  return {
+    date: input.date,
+    text,
+    meditationId:
+      typeof input.meditationId === "string" ? input.meditationId : undefined,
+    updatedAt:
+      typeof input.updatedAt === "string"
+        ? input.updatedAt
+        : new Date().toISOString()
+  };
+}
+
+export function mergeBackup(raw: unknown): MergeResult {
+  if (!raw || typeof raw !== "object") {
+    throw new Error("Invalid backup file");
+  }
+
+  const data = raw as {
+    profile?: Partial<Profile>;
+    progress?: Record<string, unknown>;
+    bookmarks?: unknown;
+    journal?: Record<string, unknown>;
+    dailyWord?: unknown;
+  };
+
+  const result: MergeResult = { progress: 0, journal: 0, bookmarks: 0 };
+
+  if (data.progress && typeof data.progress === "object") {
+    for (const [id, rawRecord] of Object.entries(data.progress)) {
+      if (!id || id === "__proto__" || id === "constructor") continue;
+      const incoming = normalizeBackupRecord(rawRecord);
+      if (!incoming) continue;
+      const existing = state.progress[id];
+      if (!existing) {
+        state.progress[id] = incoming;
+        result.progress += 1;
+        continue;
+      }
+      const merged = mergeCompletionRecord(existing, incoming);
+      if (
+        merged.completedAt !== existing.completedAt ||
+        merged.readAt !== existing.readAt ||
+        merged.listenedAt !== existing.listenedAt ||
+        merged.lastMode !== existing.lastMode
+      ) {
+        state.progress[id] = merged;
+        result.progress += 1;
+      }
+    }
+  }
+
+  if (data.journal && typeof data.journal === "object") {
+    for (const [id, rawEntry] of Object.entries(data.journal)) {
+      if (!id || id === "__proto__" || id === "constructor") continue;
+      const incoming = normalizeBackupJournal(id, rawEntry);
+      if (!incoming) continue;
+      const existing = state.journal[id];
+      if (!existing) {
+        state.journal[id] = incoming;
+        result.journal += 1;
+        continue;
+      }
+      const merged = mergeJournalEntry(existing, incoming);
+      if (
+        merged.text !== existing.text ||
+        merged.word !== existing.word ||
+        merged.updatedAt !== existing.updatedAt
+      ) {
+        state.journal[id] = merged;
+        result.journal += 1;
+      }
+    }
+  }
+
+  if (Array.isArray(data.bookmarks)) {
+    for (const id of data.bookmarks) {
+      if (
+        typeof id === "string" &&
+        id &&
+        !state.bookmarks.includes(id)
+      ) {
+        state.bookmarks.push(id);
+        result.bookmarks += 1;
+      }
+    }
+  }
+
+  const incomingWord = normalizeBackupDailyWord(data.dailyWord);
+  if (incomingWord) {
+    const currentTime = state.dailyWord
+      ? new Date(state.dailyWord.updatedAt).getTime()
+      : 0;
+    if (
+      !state.dailyWord ||
+      new Date(incomingWord.updatedAt).getTime() > currentTime
+    ) {
+      state.dailyWord = incomingWord;
+    }
+  }
+
+  if (data.profile && typeof data.profile === "object") {
+    const name =
+      typeof data.profile.name === "string"
+        ? data.profile.name.trim().slice(0, 40)
+        : "";
+    if (!state.profile.name.trim() && name) {
+      state.profile.name = name;
+    }
+    if (data.profile.onboarded === true) {
+      state.profile.onboarded = true;
+    }
+  }
+
+  return result;
+}
+
 export function daysInSeason(): number {
   return daysBetween("2026-11-29", "2026-12-27") + 1;
 }

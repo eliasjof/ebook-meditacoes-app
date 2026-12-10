@@ -8,6 +8,7 @@ import {
   ChevronRight,
   Clock,
   Flame,
+  Gauge,
   Headphones,
   Moon,
   PenLine,
@@ -77,6 +78,13 @@ const wordTarget = computed(() => ({
 
 function toggleTheme() {
   updateSettings({ theme: isDark.value ? "light" : "dark" });
+}
+
+function toggleFreeMode() {
+  updateSettings({ freeMode: !state.settings.freeMode });
+  if (state.settings.freeMode) {
+    showToast(tComputed("profile.free_mode_active").value, "success");
+  }
 }
 
 function openFeatured() {
@@ -302,6 +310,27 @@ function openEntry(item: Meditation) {
       </span>
       <ChevronRight :size="19" />
     </RouterLink>
+
+    <section class="free-mode-card card mt-24" aria-labelledby="free-mode-title">
+      <button type="button" class="free-mode-card__row" @click="toggleFreeMode">
+        <span class="free-mode-card__icon"><Gauge :size="19" /></span>
+        <span class="free-mode-card__body">
+          <strong id="free-mode-title">{{ tComputed("profile.free_mode") }}</strong>
+          <span>
+            {{
+              state.settings.freeMode
+                ? tComputed("profile.free_mode_on")
+                : tComputed("profile.free_mode_off")
+            }}
+          </span>
+        </span>
+        <span
+          class="switch"
+          :class="{ 'is-on': state.settings.freeMode }"
+          aria-hidden="true"
+        />
+      </button>
+    </section>
 
     <footer class="home-footer">
       <LogoMark :size="28" muted />
@@ -801,6 +830,52 @@ function openEntry(item: Meditation) {
   color: rgba(247, 241, 229, 0.66);
   font-size: 0.68rem;
   line-height: 1.4;
+}
+
+.free-mode-card {
+  padding: 0;
+}
+
+.free-mode-card__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 15px 16px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+}
+
+.free-mode-card__icon {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  place-items: center;
+  border-radius: 12px;
+  background: var(--gold-soft);
+  color: var(--gold);
+}
+
+.free-mode-card__body {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.free-mode-card__body strong {
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.free-mode-card__body > span {
+  color: var(--muted);
+  font-size: 0.66rem;
+  line-height: 1.45;
 }
 
 .home-footer {
