@@ -46,25 +46,35 @@ const router = useRouter();
 const { tComputed, t } = useI18n();
 
 const entry = computed(() => featuredEntry.value);
-const week = computed(() => getWeek(entry.value.week));
-const completed = computed(() => Boolean(state.progress[entry.value.id]));
-const unlocked = computed(() => isUnlocked(entry.value));
-const wait = computed(() => daysUntil(entry.value));
-const today = computed(() => isToday(entry.value));
+const week = computed(() =>
+  entry.value ? getWeek(entry.value.week) : getWeek(1)
+);
+const completed = computed(() =>
+  Boolean(entry.value && state.progress[entry.value.id])
+);
+const unlocked = computed(() =>
+  entry.value ? isUnlocked(entry.value) : false
+);
+const wait = computed(() => (entry.value ? daysUntil(entry.value) : 0));
+const today = computed(() => (entry.value ? isToday(entry.value) : false));
 const secondaryToday = computed(() => todayEntries.value.slice(1));
 const isDark = computed(() => resolvedTheme.value === "dark");
 
 const featuredIndex = computed(() =>
-  getMeditations().findIndex((item) => item.id === entry.value.id)
+  entry.value
+    ? getMeditations().findIndex((item) => item.id === entry.value?.id)
+    : -1
 );
 
-const entryContext = computed(() =>
-  entry.value.source
+const entryContext = computed(() => {
+  if (!entry.value) return "";
+  return entry.value.source
     ? entry.value.source.label
-    : `${t("journey.week")} ${entry.value.week}`
-);
+    : `${t("journey.week")} ${entry.value.week}`;
+});
 
 const upcoming = computed(() => {
+  if (!entry.value) return [];
   const allMeditations = getMeditations();
   const next = allMeditations.slice(featuredIndex.value + 1, featuredIndex.value + 4);
   if (next.length) return next;
@@ -80,7 +90,7 @@ const ctaLabel = computed(() => {
 
 const wordTarget = computed(() => ({
   name: "meditation",
-  params: { id: todayWord.value?.meditationId ?? entry.value.id }
+  params: { id: todayWord.value?.meditationId ?? entry.value?.id ?? "" }
 }));
 
 function toggleTheme() {
@@ -95,6 +105,7 @@ function toggleFreeMode() {
 }
 
 function openFeatured() {
+  if (!entry.value) return;
   if (!unlocked.value) {
     showToast(
       wait.value === 1
@@ -150,7 +161,10 @@ function openEntry(item: Meditation) {
       </p>
     </section>
 
-    <section v-if="todayWord?.text" class="word-card card" aria-labelledby="word-title">
+    <template v-if="entry">
+      <AdventWreath class="mt-24" />
+
+      <section v-if="todayWord?.text" class="word-card card mt-24" aria-labelledby="word-title">
       <header class="word-card__head">
         <span class="word-card__icon"><PenLine :size="17" /></span>
         <div>
@@ -274,8 +288,6 @@ function openEntry(item: Meditation) {
       </div>
     </section>
 
-    <AdventWreath class="mt-24" />
-
     <section class="next-section mt-24">
       <div class="section-head">
         <div>
@@ -319,6 +331,7 @@ function openEntry(item: Meditation) {
       </span>
       <ChevronRight :size="19" />
     </RouterLink>
+    </template>
 
     <section class="free-mode-card card mt-24" aria-labelledby="free-mode-title">
       <button type="button" class="free-mode-card__row" @click="toggleFreeMode">

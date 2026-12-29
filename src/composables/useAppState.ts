@@ -270,14 +270,14 @@ export const isUnlocked = (meditation: Meditation): boolean =>
 export const daysUntil = (meditation: Meditation): number =>
   Math.max(0, daysBetween(todayISO.value, meditation.date));
 
-export const featuredEntry = computed<Meditation>(() => {
+export const featuredEntry = computed<Meditation | null>(() => {
   const today = todayEntries.value[0];
   if (today) return today;
   const unlocked = getMeditations().filter(
     (meditation) => todayISO.value >= meditation.date
   );
   if (unlocked.length) return unlocked[unlocked.length - 1];
-  return getMeditations()[0];
+  return getMeditations()[0] ?? null;
 });
 
 export const todayCompleted = computed(() => {
@@ -297,6 +297,7 @@ export const nextMeditationToDo = computed<Meditation | null>(() => {
 
 export const nextMeditation = computed<Meditation | null>(() => {
   const current = featuredEntry.value;
+  if (!current) return null;
   const index = getMeditations().findIndex(
     (meditation) => meditation.id === current.id
   );
