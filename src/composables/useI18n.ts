@@ -107,7 +107,7 @@ const translations: Translations = {
   "profile.audio": { pt: "Áudio", it: "Audio" },
   "profile.voice": { pt: "Voz", it: "Voce" },
   "profile.voice_recorded": { pt: "Narração gravada · Português (Brasil)", it: "Narrazione registrata · Italiano" },
-  "profile.voice_recorded_hint": { pt: "As meditações do livreto têm áudio próprio em cada idioma. A voz do dispositivo é usada nas meditações diárias e como reserva, se um arquivo não carregar.", it: "Le meditazioni del libretto hanno un audio proprio in ogni lingua. La voce del dispositivo è usata nelle meditazioni quotidiane e come riserva, se un file non si carica." },
+  "profile.voice_recorded_hint": { pt: "As meditações do livreto têm áudio próprio em cada idioma. As meditações diárias usam o áudio oficial do Vatican News (ou narração sintetizada equivalente); a voz do dispositivo fica como última reserva, se um arquivo não carregar.", it: "Le meditazioni del libretto hanno un audio proprio in ogni lingua. Le meditazioni quotidiane usano l'audio ufficiale di Vatican News (o una narrazione sintetizzata equivalente); la voce del dispositivo resta come ultima riserva, se un file non si carica." },
   "profile.voice_default": { pt: "Voz padrão do dispositivo", it: "Voce predefinita del dispositivo" },
   "profile.female_voices": { pt: "Vozes femininas", it: "Voci femminili" },
   "profile.male_voices": { pt: "Vozes masculinas", it: "Voci maschili" },
@@ -294,6 +294,8 @@ const translations: Translations = {
   "audio.recorded_narration": { pt: "Narração gravada", it: "Narrazione registrata" },
   "audio.recorded_hint": { pt: "Áudio original da meditação · a voz do dispositivo é usada apenas se o arquivo não carregar", it: "Audio originale della meditazione · la voce del dispositivo è usata solo se il file non si carica" },
   "audio.hint": { pt: "Áudio gravado da meditação. Você pode continuar lendo enquanto ouve.", it: "Audio registrato della meditazione. Puoi continuare a leggere mentre ascolti." },
+  "audio.official_audio": { pt: "Áudio oficial", it: "Audio ufficiale" },
+  "audio.official_narration": { pt: "Narração oficial do Vatican News", it: "Narrazione ufficiale di Vatican News" },
   "audio.opening": { pt: "Abertura", it: "Apertura" },
   "audio.hint_pt": { pt: "Leitura em voz alta do texto em português. Você pode continuar lendo enquanto ouve.", it: "Lettura ad alta voce del testo in portoghese. Puoi continuare a leggere mentre ascolti." },
   "audio.hint_it": { pt: "Leitura em voz alta do texto original em italiano. Você pode continuar lendo enquanto ouve.", it: "Lettura ad alta voce del testo originale in italiano. Puoi continuare a leggere mentre ascolti." },
@@ -365,7 +367,7 @@ const translations: Translations = {
   "about.feature_meditations_title": { pt: "Meditações diárias", it: "Meditazioni quotidiane" },
   "about.feature_meditations_text": { pt: "Do Advento ao Natal com o texto original do livreto e, depois, a Palavra do dia do Vatican News.", it: "Dall'Avvento al Natale con il testo originale del libretto e, poi, la Parola del giorno di Vatican News." },
   "about.feature_audio_title": { pt: "Leitura em voz alta", it: "Lettura ad alta voce" },
-  "about.feature_audio_text": { pt: "Ouça cada meditação com a voz do seu dispositivo e acompanhe o trecho em destaque.", it: "Ascolta ogni meditazione con la voce del tuo dispositivo e segui il brano in evidenza." },
+  "about.feature_audio_text": { pt: "Ouça cada meditação com a narração em áudio e acompanhe o trecho em destaque.", it: "Ascolta ogni meditazione con la narrazione audio e segui il brano in evidenza." },
   "about.feature_progress_title": { pt: "Progresso e conquistas", it: "Progresso e conquiste" },
   "about.feature_progress_text": { pt: "Sequência de dias, coroa do Advento, calendário e medalhas para guardar o caminho.", it: "Serie di giorni, corona d'Avvento, calendario e medaglie per custodire il cammino." },
   "about.feature_privacy_title": { pt: "Privacidade total", it: "Privacy totale" },
@@ -538,20 +540,20 @@ const translations: Translations = {
   "source.attribution": { pt: "Conteúdo de", it: "Contenuto di" },
   "source.open": { pt: "Abrir no site", it: "Apri sul sito" },
   "source.daily_note": {
-    pt: "Leituras e comentário do Vatican News. Orações iniciais e finais gravadas com a voz da Comunidade Missionária de Villaregia; o texto é lido pela voz do dispositivo.",
-    it: "Letture e commento di Vatican News. Preghiere iniziali e finali registrate con la voce della Comunità Missionaria di Villaregia; il testo è letto dalla voce del dispositivo."
+    pt: "Leituras e comentário do Vatican News, com o áudio oficial do Vatican News (ou narração sintetizada equivalente). Orações iniciais e finais gravadas com a voz da Comunidade Missionária de Villaregia.",
+    it: "Letture e commento di Vatican News, con l'audio ufficiale di Vatican News (o narrazione sintetizzata equivalente). Preghiere iniziali e finali registrate con la voce della Comunità Missionaria di Villaregia."
   },
   "meditation.footer_daily": {
-    pt: "Leituras e comentário do Vatican News. Orações iniciais e finais da Comunidade Missionária de Villaregia.",
-    it: "Letture e commento di Vatican News. Preghiere iniziali e finali della Comunità Missionaria di Villaregia."
+    pt: "Leituras e comentário do Vatican News, com áudio oficial. Orações iniciais e finais da Comunidade Missionária de Villaregia.",
+    it: "Letture e commento di Vatican News, con audio ufficiale. Preghiere iniziali e finali della Comunità Missionaria di Villaregia."
   },
   "audio.daily_recorded_hint": {
-    pt: "Orações iniciais e finais gravadas; as leituras e o comentário são lidos pela voz do dispositivo.",
-    it: "Preghiere iniziali e finali registrate; letture e commento sono letti dalla voce del dispositivo."
+    pt: "Áudio oficial do Vatican News para leituras e comentário; orações gravadas pela Comunidade Missionária de Villaregia. Se o áudio oficial não carregar, uma narração sintetizada equivalente é usada.",
+    it: "Audio ufficiale di Vatican News per letture e commento; preghiere registrate dalla Comunità Missionaria di Villaregia. Se l'audio ufficiale non si carica, viene usata una narrazione sintetizzata equivalente."
   },
   "audio.daily_hint": {
-    pt: "Conteúdo do Vatican News lido em voz alta. Você pode continuar lendo enquanto ouve.",
-    it: "Contenuto di Vatican News letto ad alta voce. Puoi continuare a leggere mentre ascolti."
+    pt: "Conteúdo do Vatican News em áudio. Você pode continuar lendo enquanto ouve.",
+    it: "Contenuto di Vatican News in audio. Puoi continuare a leggere mentre ascolti."
   },
 };
 

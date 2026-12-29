@@ -6,7 +6,9 @@ from pathlib import Path
 import edge_tts
 
 INPUT_JSON = "./src/data/meditations_multilang.json"
+DAILY_SEED_JSON = "./src/data/vatican_news_seed.json"
 OUTPUT_DIR = Path("public/audio")  # Compatível com /audio/<lang>/<day_id>/<chunk_id>.mp3
+PRE_RECORDED_DAILY_DATES = {"2026-12-28", "2026-12-29"}
 
 VOICES = {
     "it": "it-IT-ElsaNeural",       # Alternativa masculina: "it-IT-DiegoNeural"
@@ -14,6 +16,13 @@ VOICES = {
 }
 
 CONCURRENCY = 8  # Número de requisições simultâneas
+
+VERSE_PREFIX = re.compile(r"^\s*\d{1,3}\.\s+")
+REFERENCE_ONLY = re.compile(
+    r"^\s*\d+\s*[,:]\s*\d+(?:\s*[-–—]\s*\d+)?"
+    r"(?:\s*[.,;:]\s*\d+(?:\s*[-–—]\s*\d+)?)*\s*$"
+)
+SPEAKABLE = re.compile(r"[^\W_]", re.UNICODE)
 
 
 def split_text(text: str, max_length: int = 230) -> list[str]:
@@ -95,6 +104,83 @@ def build_chunks_for_lang(day: dict, lang: str) -> list[dict]:
     ]
 
 
+def is_scripture_slug(slug: str) -> bool:
+    return (
+        slug == "reading"
+        or slug.startswith("reading-")
+        or slug == "psalm"
+        or slug == "gospel"
+        or slug.startswith("gospel-")
+    )
+
+
+def build_daily_chunks_for_lang(date: str, entry: dict, lang: str) -> list[dict]:
+    """Mirrors normalizeExternalDay + buildSectionChunks in src/ for the
+    bundled pre-recorded fallback of external daily meditations."""
+    day_id = f"vatican-{date}"
+    chunks: list[dict] = []
+    for section in entry.get("sections", []):
+        slug = section.get("slug", "")
+        title = section.get("title", "")
+        if not isinstance(title, str):
+            continue
+        scripture = is_scripture_slug(slug)
+        speech_title = VERSE_PREFIX.sub("", title).strip() if scripture else title.strip()
+        if speech_title:
+            chunks.append({
+                "id": f"section-{slug}-heading",
+                "text": speech_title,
+            })
+
+        paragraphs: list[str] = []
+        for raw in section.get("paragraphs", []):
+            if not isinstance(raw, str):
+                continue
+            if scripture:
+                paragraph = VERSE_PREFIX.sub("", raw).strip()
+            else:
+                paragraph = raw.strip()
+            if not paragraph:
+                continue
+            if scripture and REFERENCE_ONLY.match(paragraph):
+                continue
+            paragraphs.append(paragraph)
+
+        for p_idx, paragraph in enumerate(paragraphs):
+            for c_idx, piece in enumerate(split_text(paragraph)):
+                if not SPEAKABLE.search(piece):
+                    continue
+                if scripture and REFERENCE_ONLY.match(piece):
+                    continue
+                chunks.append({
+                    "id": f"section-{slug}-p-{p_idx}-{c_idx}",
+                    "text": piece,
+                })
+
+        for item_idx, item in enumerate(section.get("list") or []):
+            if not isinstance(item, str):
+                continue
+            for c_idx, piece in enumerate(split_text(item)):
+                if not SPEAKABLE.search(piece):
+                    continue
+                chunks.append({
+                    "id": f"section-{slug}-list-{item_idx}-{c_idx}",
+                    "text": piece,
+                })
+
+    return [
+        {
+            "lang": lang,
+            "day_id": day_id,
+            "chunk_id": c["id"],
+            "text": c["text"],
+            "out_path": OUTPUT_DIR / lang / day_id / f"{c['id']}.mp3",
+        }
+        for c in chunks
+        if c["text"].strip() and SPEAKABLE.search(c["text"])
+    ]
+
+
 async def synth_one(
     sem: asyncio.Semaphore,
     item: dict,
@@ -131,6 +217,15 @@ async def main() -> None:
     for day in data.get("days", []):
         for lang in ("it", "pt"):
             tasks_items.extend(build_chunks_for_lang(day, lang))
+
+    if Path(DAILY_SEED_JSON).exists():
+        with open(DAILY_SEED_JSON, "r", encoding="utf-8") as f:
+            daily_seed = json.load(f)
+        for date in sorted(PRE_RECORDED_DAILY_DATES):
+            for lang in ("it", "pt"):
+                entry = daily_seed.get(lang, {}).get(date)
+                if entry:
+                    tasks_items.extend(build_daily_chunks_for_lang(date, entry, lang))
 
     total = len(tasks_items)
     print(f"Total de trechos mapeados (IT + PT): {total}")

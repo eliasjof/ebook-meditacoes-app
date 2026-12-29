@@ -1,5 +1,6 @@
 import { computed, ref, watch } from "vue";
-import type { Language, Meditation, SpeechChunk } from "../types";
+import type { Language, Meditation, MeditationSection, SpeechChunk } from "../types";
+import { hasPrerecordedDailyAudio } from "../data";
 import { state, updateSettings } from "./useAppState";
 import { translate } from "./useI18n";
 
@@ -221,72 +222,162 @@ function splitText(text: string, maxLength = 230): string[] {
 }
 
 const SPEAKABLE_TEXT = /[\p{L}\p{N}]/u;
+const VERSE_NUMBER_PREFIX = /^\s*\d{1,3}\.\s+/u;
+const REFERENCE_ONLY = /^\s*\d+\s*[,:]\s*\d+(?:\s*[-–—]\s*\d+)?(?:\s*[.,;:]\s*\d+(?:\s*[-–—]\s*\d+)?)*\s*$/u;
+
+function isScriptureSlug(slug: string): boolean {
+  return (
+    slug === "reading" ||
+    slug.startsWith("reading-") ||
+    slug === "psalm" ||
+    slug === "gospel" ||
+    slug.startsWith("gospel-")
+  );
+}
+
+function stripVerseNumber(text: string): string {
+  return text.replace(VERSE_NUMBER_PREFIX, "").trim();
+}
+
+function isReferenceOnly(text: string): boolean {
+  return REFERENCE_ONLY.test(text);
+}
+
+function buildSectionChunks(
+  entry: Meditation,
+  section: MeditationSection,
+  isExternal: boolean
+): SpeechChunk[] {
+  const result: SpeechChunk[] = [];
+  const useTts = isExternal && !section.audioDayId;
+  const scripture = useTts && isScriptureSlug(section.slug);
+  const localNarration = useTts && hasPrerecordedDailyAudio(entry.date);
+  const sectionHasRecording = !isExternal || Boolean(section.audioDayId) || localNarration;
+  const audioDayId = section.audioDayId;
+
+  const makeChunk = (
+    id: string,
+    text: string,
+    kind: SpeechChunk["kind"]
+  ): SpeechChunk => {
+    const speechText = useTts ? stripVerseNumber(text) : text;
+    return {
+      id,
+      sectionSlug: section.slug,
+      sectionTitle: section.title,
+      sectionLabel: section.label,
+      text: speechText,
+      kind,
+      hasRecording: sectionHasRecording,
+      audioDayId,
+      // External daily content without a recording is narrated on demand with
+      // Edge TTS (Francisca/Elsa) before falling back to the device voice.
+      ttsText: useTts ? speechText : undefined
+    };
+  };
+
+  result.push(
+    makeChunk(`section-${section.slug}-heading`, section.title, "heading")
+  );
+
+  section.paragraphs.forEach((paragraph, paragraphIndex) => {
+    if (scripture && isReferenceOnly(paragraph.text)) return;
+    const paragraphText = useTts ? stripVerseNumber(paragraph.text) : paragraph.text;
+    if (!paragraphText) return;
+    splitText(paragraphText).forEach((piece, pieceIndex) => {
+      // Pieces made only of punctuation/quotes have no recorded audio and
+      // nothing to speak; keep their index so the remaining ids stay stable.
+      if (!SPEAKABLE_TEXT.test(piece)) return;
+      if (scripture && isReferenceOnly(piece)) return;
+      result.push(
+        makeChunk(
+          `section-${section.slug}-p-${paragraphIndex}-${pieceIndex}`,
+          piece,
+          paragraph.kind === "quote" ? "quote" : "body"
+        )
+      );
+    });
+  });
+
+  (section.list ?? []).forEach((item, itemIndex) => {
+    splitText(item).forEach((piece, pieceIndex) => {
+      if (!SPEAKABLE_TEXT.test(piece)) return;
+      result.push(
+        makeChunk(
+          `section-${section.slug}-list-${itemIndex}-${pieceIndex}`,
+          piece,
+          "list"
+        )
+      );
+    });
+  });
+
+  return result;
+}
 
 export function buildSpeechChunks(entry: Meditation): SpeechChunk[] {
   const result: SpeechChunk[] = [];
   const isExternal = Boolean(entry.source && entry.source.id !== "cmv");
-  result.push({
-    id: "opening",
-    sectionSlug: "abertura",
-    sectionTitle: translate("audio.opening"),
-    sectionLabel: translate("audio.opening"),
-    text: `${entry.title}. ${entry.gospelRef}.`,
-    kind: "heading",
-    hasRecording: !isExternal
-  });
+  const hasOfficialAudio = isExternal && Boolean(entry.audioUrl);
+  const isCovered = (section: MeditationSection) =>
+    hasOfficialAudio && !section.audioDayId;
 
-  for (const section of entry.sections) {
-    // External daily meditations have no recorded narration for their own
-    // sections (the device voice reads them), but the preparation and closing
-    // prayers reuse the recordings of the donor day.
-    const sectionHasRecording = !isExternal || Boolean(section.audioDayId);
-    const audioDayId = section.audioDayId;
-
+  if (!hasOfficialAudio) {
+    const opening = `${entry.title}. ${entry.gospelRef}.`;
     result.push({
-      id: `section-${section.slug}-heading`,
-      sectionSlug: section.slug,
-      sectionTitle: section.title,
-      sectionLabel: section.label,
-      text: section.title,
+      id: "opening",
+      sectionSlug: "abertura",
+      sectionTitle: translate("audio.opening"),
+      sectionLabel: translate("audio.opening"),
+      text: opening,
       kind: "heading",
-      hasRecording: sectionHasRecording,
-      audioDayId
-    });
-
-    section.paragraphs.forEach((paragraph, paragraphIndex) => {
-      splitText(paragraph.text).forEach((piece, pieceIndex) => {
-        // Pieces made only of punctuation/quotes have no recorded audio and
-        // nothing to speak; keep their index so the remaining ids stay stable.
-        if (!SPEAKABLE_TEXT.test(piece)) return;
-        result.push({
-          id: `section-${section.slug}-p-${paragraphIndex}-${pieceIndex}`,
-          sectionSlug: section.slug,
-          sectionTitle: section.title,
-          sectionLabel: section.label,
-          text: piece,
-          kind: paragraph.kind === "quote" ? "quote" : "body",
-          hasRecording: sectionHasRecording,
-          audioDayId
-        });
-      });
-    });
-
-    (section.list ?? []).forEach((item, itemIndex) => {
-      splitText(item).forEach((piece, pieceIndex) => {
-        if (!SPEAKABLE_TEXT.test(piece)) return;
-        result.push({
-          id: `section-${section.slug}-list-${itemIndex}-${pieceIndex}`,
-          sectionSlug: section.slug,
-          sectionTitle: section.title,
-          sectionLabel: section.label,
-          text: piece,
-          kind: "list",
-          hasRecording: sectionHasRecording,
-          audioDayId
-        });
-      });
+      hasRecording: !isExternal,
+      ttsText: isExternal ? opening : undefined
     });
   }
+
+  let officialChunk: SpeechChunk | null = null;
+  if (hasOfficialAudio) {
+    const coveredSlugs: string[] = [];
+    const fallbackChunks: SpeechChunk[] = [];
+    for (const section of entry.sections) {
+      if (!isCovered(section)) continue;
+      coveredSlugs.push(section.slug);
+      fallbackChunks.push(...buildSectionChunks(entry, section, isExternal));
+    }
+    if (coveredSlugs.length) {
+      officialChunk = {
+        id: "official-audio",
+        sectionSlug: "official",
+        sectionTitle: translate("audio.official_audio"),
+        sectionLabel: translate("audio.official_audio"),
+        text: entry.title,
+        displayText: translate("audio.official_narration"),
+        kind: "heading",
+        hasRecording: true,
+        audioUrl: entry.audioUrl,
+        official: true,
+        covers: coveredSlugs,
+        fallback: fallbackChunks
+      };
+    }
+  }
+
+  let insertedOfficial = false;
+  for (const section of entry.sections) {
+    if (isCovered(section)) {
+      if (officialChunk && !insertedOfficial) {
+        result.push(officialChunk);
+        insertedOfficial = true;
+      }
+      continue;
+    }
+    // External daily meditations reuse the recorded preparation and closing
+    // prayers of the donor day; any other section is narrated with Edge TTS
+    // (and the device voice as a last resort).
+    result.push(...buildSectionChunks(entry, section, isExternal));
+  }
+  if (officialChunk && !insertedOfficial) result.push(officialChunk);
 
   return result;
 }
@@ -297,7 +388,12 @@ const currentChunk = computed<SpeechChunk | null>(
 
 const voiceName = computed(() => preferredVoice()?.name ?? translate("profile.voice_default"));
 
-const currentText = computed(() => currentChunk.value?.text ?? "");
+const currentText = computed(
+  () => currentChunk.value?.displayText || currentChunk.value?.text || ""
+);
+const isOfficialAudio = computed(
+  () => usingAudio.value && Boolean(currentChunk.value?.official)
+);
 const currentSectionLabel = computed(
   () => currentChunk.value?.sectionLabel ?? ""
 );
@@ -327,6 +423,7 @@ function finish(): void {
 }
 
 function resolveAudioUrl(chunk: SpeechChunk): string {
+  if (chunk.audioUrl) return chunk.audioUrl;
   const lang = state.settings.language;
   const base = (import.meta.env.BASE_URL || "/").replace(/\/?$/, "/");
   const dayId = chunk.audioDayId || activeDayId.value;
@@ -334,6 +431,14 @@ function resolveAudioUrl(chunk: SpeechChunk): string {
     return `${base}audio/${lang}/${dayId}/${chunk.id}.mp3`;
   }
   return `${base}audio/${lang}/${chunk.id}.mp3`;
+}
+
+function resolveTtsUrl(chunk: SpeechChunk): string | null {
+  const text = chunk.ttsText;
+  if (!text) return null;
+  const lang = state.settings.language;
+  const base = (import.meta.env.BASE_URL || "/").replace(/\/?$/, "/");
+  return `${base}api/tts?lang=${lang}&text=${encodeURIComponent(text)}`;
 }
 
 function detachAudio(): void {
@@ -377,7 +482,7 @@ function speakChunk(chunk: SpeechChunk, position: number, sequence: number): voi
   usingAudio.value = false;
   if (voices.value.length === 0) loadVoices();
 
-  const utterance = new SpeechSynthesisUtterance(chunk.text);
+  const utterance = new SpeechSynthesisUtterance(chunk.ttsText ?? chunk.text);
   const voice = preferredVoice();
   if (voice) {
     utterance.voice = voice;
@@ -389,26 +494,8 @@ function speakChunk(chunk: SpeechChunk, position: number, sequence: number): voi
   utterance.pitch = 1;
   utterance.volume = 1;
 
-  utterance.onend = async () => {
-    if (sequence !== generation) return;
-    const next = position + 1;
-    if (next >= chunks.value.length) {
-      finish();
-    } else {
-      const nextChunk = chunks.value[next];
-      // Add pause audio between sections when playing all
-      if (nextChunk.sectionSlug !== chunk.sectionSlug) {
-        await playPauseAudio();
-        if (sequence !== generation) return;
-        if (paused.value) {
-          pendingResumeChunk = next;
-          return;
-        }
-        playChunk(next, sequence);
-      } else {
-        playChunk(next, sequence);
-      }
-    }
+  utterance.onend = () => {
+    handleChunkEnded(chunk, position, sequence);
   };
 
   utterance.onerror = (event) => {
@@ -425,26 +512,58 @@ function speakChunk(chunk: SpeechChunk, position: number, sequence: number): voi
   window.speechSynthesis.speak(utterance);
 }
 
-function playAudioChunk(
+function handleChunkEnded(
   chunk: SpeechChunk,
   position: number,
   sequence: number
 ): void {
-  if (!audioEl) {
-    speakChunk(chunk, position, sequence);
+  if (sequence !== generation) return;
+  const next = position + 1;
+  if (next >= chunks.value.length) {
+    finish();
     return;
   }
+  const nextChunk = chunks.value[next];
+  // Add pause audio between sections when playing all
+  if (nextChunk.sectionSlug !== chunk.sectionSlug) {
+    void (async () => {
+      await playPauseAudio();
+      if (sequence !== generation) return;
+      if (paused.value) {
+        pendingResumeChunk = next;
+        return;
+      }
+      playChunk(next, sequence);
+    })();
+  } else {
+    playChunk(next, sequence);
+  }
+}
 
-  let fellBack = false;
-  const fallback = () => {
-    if (fellBack || sequence !== generation) return;
-    fellBack = true;
-    detachAudio();
-    speakChunk(chunk, position, sequence);
-  };
+function replaceWithFallback(
+  chunk: SpeechChunk,
+  position: number,
+  sequence: number
+): boolean {
+  if (!chunk.official || !chunk.fallback?.length) return false;
+  detachAudio();
+  const replacement = chunk.fallback;
+  chunks.value = [
+    ...chunks.value.slice(0, position),
+    ...replacement,
+    ...chunks.value.slice(position + 1)
+  ];
+  playChunk(position, sequence);
+  return true;
+}
 
-  usingAudio.value = true;
-
+function attachAudioHandlers(
+  chunk: SpeechChunk,
+  position: number,
+  sequence: number,
+  fallback: () => void
+): void {
+  if (!audioEl) return;
   // Track current time and duration for seeking
   audioEl.ontimeupdate = () => {
     if (sequence === generation) {
@@ -456,30 +575,24 @@ function playAudioChunk(
       duration.value = audioEl.duration;
     }
   };
-
-  audioEl.onended = async () => {
-    if (sequence !== generation) return;
-    const next = position + 1;
-    if (next >= chunks.value.length) {
-      finish();
-    } else {
-      const nextChunk = chunks.value[next];
-      // Add pause audio between sections when playing all
-      if (nextChunk.sectionSlug !== chunk.sectionSlug) {
-        await playPauseAudio();
-        if (sequence !== generation) return;
-        if (paused.value) {
-          pendingResumeChunk = next;
-          return;
-        }
-        playChunk(next, sequence);
-      } else {
-        playChunk(next, sequence);
-      }
-    }
-  };
+  audioEl.onended = () => handleChunkEnded(chunk, position, sequence);
   audioEl.onerror = fallback;
-  audioEl.src = resolveAudioUrl(chunk);
+}
+
+function playAudioSource(
+  chunk: SpeechChunk,
+  position: number,
+  sequence: number,
+  src: string,
+  fallback: () => void
+): void {
+  if (!audioEl) {
+    fallback();
+    return;
+  }
+  usingAudio.value = true;
+  attachAudioHandlers(chunk, position, sequence, fallback);
+  audioEl.src = src;
   audioEl.playbackRate = state.settings.speechRate;
   const promise = audioEl.play();
   if (promise) {
@@ -489,6 +602,55 @@ function playAudioChunk(
       fallback();
     });
   }
+}
+
+function playTtsChunk(
+  chunk: SpeechChunk,
+  position: number,
+  sequence: number
+): void {
+  const src = resolveTtsUrl(chunk);
+  if (!audioEl || !src) {
+    speakChunk(chunk, position, sequence);
+    return;
+  }
+
+  let fellBack = false;
+  const fallback = () => {
+    if (fellBack || sequence !== generation) return;
+    fellBack = true;
+    detachAudio();
+    speakChunk(chunk, position, sequence);
+  };
+  playAudioSource(chunk, position, sequence, src, fallback);
+}
+
+function playAudioChunk(
+  chunk: SpeechChunk,
+  position: number,
+  sequence: number
+): void {
+  if (!audioEl) {
+    if (chunk.ttsText) {
+      speakChunk(chunk, position, sequence);
+    }
+    return;
+  }
+
+  let fellBack = false;
+  const fallback = () => {
+    if (fellBack || sequence !== generation) return;
+    fellBack = true;
+    if (replaceWithFallback(chunk, position, sequence)) return;
+    detachAudio();
+    if (chunk.ttsText) {
+      playTtsChunk(chunk, position, sequence);
+    } else {
+      speakChunk(chunk, position, sequence);
+    }
+  };
+
+  playAudioSource(chunk, position, sequence, resolveAudioUrl(chunk), fallback);
 }
 
 function playChunk(position: number, sequence: number): void {
@@ -503,8 +665,10 @@ function playChunk(position: number, sequence: number): void {
   }
 
   index.value = position;
-  if (audioEl && chunk.hasRecording !== false) {
+  if (audioEl && (chunk.audioUrl || chunk.hasRecording !== false)) {
     playAudioChunk(chunk, position, sequence);
+  } else if (audioEl && chunk.ttsText) {
+    playTtsChunk(chunk, position, sequence);
   } else {
     speakChunk(chunk, position, sequence);
   }
@@ -612,7 +776,15 @@ export function previousSpeech(): void {
 
 export function jumpToSection(slug: string): void {
   if (!active.value) return;
-  const target = chunks.value.findIndex((chunk) => chunk.sectionSlug === slug);
+  let target = chunks.value.findIndex((chunk) => chunk.sectionSlug === slug);
+  if (target === -1) {
+    target = chunks.value.findIndex((chunk) =>
+      Boolean(chunk.official && chunk.covers?.includes(slug))
+    );
+    // The official daily audio covers several sections in one track: keep
+    // playing instead of restarting it when moving between those sections.
+    if (target !== -1 && index.value === target && playing.value) return;
+  }
   if (target === -1) return;
   cancel();
   index.value = target;
@@ -653,6 +825,7 @@ export function useSpeech() {
     finished,
     error,
     usingAudio,
+    isOfficialAudio,
     currentText,
     currentChunk,
     currentSectionLabel,

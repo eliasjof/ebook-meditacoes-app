@@ -14,6 +14,9 @@ export type Language = "pt" | "it";
 
 export const DAILY_WEEK = 6;
 export const DAILY_START_DATE = "2026-12-28";
+// Days bundled with pre-recorded Edge TTS narration (used when the official
+// Vatican News audio cannot be loaded, e.g. offline).
+export const PRE_RECORDED_DAILY_DATES = new Set(["2026-12-28", "2026-12-29"]);
 const DAILY_CACHE_KEY = "cmv-vatican-cache-v1";
 const PRAYER_DONOR_DAY_ID = "2026-12-01-01";
 const DAILY_SOURCE_NAME = "Vatican News";
@@ -314,6 +317,30 @@ function railParagraphs(texts: string[]): Paragraph[] {
   return texts.map((text) => ({ kind: "text" as const, text }));
 }
 
+export function hasPrerecordedDailyAudio(date: string): boolean {
+  return PRE_RECORDED_DAILY_DATES.has(date);
+}
+
+const REFERENCE_ONLY = /^\s*\d+\s*[,:]\s*\d+(?:\s*[-–—]\s*\d+)?(?:\s*[.,;:]\s*\d+(?:\s*[-–—]\s*\d+)?)*\s*$/u;
+
+function cleanScriptureParagraph(text: string): string {
+  return text.replace(/^\s*\d{1,3}\.\s+/u, "").trim();
+}
+
+function isScriptureSection(slug: string): boolean {
+  return (
+    slug === "reading" ||
+    slug.startsWith("reading-") ||
+    slug === "psalm" ||
+    slug === "gospel" ||
+    slug.startsWith("gospel-")
+  );
+}
+
+function isReferenceOnly(text: string): boolean {
+  return REFERENCE_ONLY.test(text);
+}
+
 function normalizeExternalDay(
   raw: ExternalMeditationRaw,
   lang: Language,
@@ -337,12 +364,23 @@ function normalizeExternalDay(
 
   for (const section of raw.sections) {
     if (!section.paragraphs.some((paragraph) => paragraph.trim())) continue;
+    const scripture = isScriptureSection(section.slug);
     sections.push({
       number: sections.length + 1,
       slug: section.slug,
       title: section.title,
       label: section.title,
-      paragraphs: railParagraphs(section.paragraphs)
+      paragraphs: railParagraphs(
+        section.paragraphs
+          .map((paragraph) =>
+            scripture ? cleanScriptureParagraph(paragraph) : paragraph.trim()
+          )
+          .filter(
+            (paragraph) =>
+              paragraph.trim().length > 0 &&
+              !(scripture && isReferenceOnly(paragraph))
+          )
+      )
     });
   }
 
@@ -393,7 +431,11 @@ function normalizeExternalDay(
     minutes,
     words,
     sections,
-    source
+    source,
+    audioUrl:
+      raw.audioUrl && /^https?:\/\//i.test(raw.audioUrl)
+        ? raw.audioUrl
+        : undefined
   };
 }
 

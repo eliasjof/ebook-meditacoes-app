@@ -2,19 +2,27 @@ import { defineConfig, type Plugin } from "vite";
 import vue from "@vitejs/plugin-vue";
 import { VitePWA } from "vite-plugin-pwa";
 import { vaticanNewsApiHandler } from "./server/vaticanNews.mjs";
+import { ttsApiHandler } from "./server/tts.mjs";
 
 function vaticanNewsDevApi(): Plugin {
+  const register = (
+    middlewares: { use: (path: string, handler: (req: any, res: any) => void) => void },
+    path: string,
+    handler: (req: any, res: any) => Promise<void>
+  ) => {
+    middlewares.use(path, (req, res) => {
+      void handler(req, res);
+    });
+  };
   return {
     name: "vatican-news-dev-api",
     configureServer(server) {
-      server.middlewares.use("/api/palavra-do-dia", (req, res) => {
-        void vaticanNewsApiHandler(req, res);
-      });
+      register(server.middlewares, "/api/palavra-do-dia", vaticanNewsApiHandler);
+      register(server.middlewares, "/api/tts", ttsApiHandler);
     },
     configurePreviewServer(server) {
-      server.middlewares.use("/api/palavra-do-dia", (req, res) => {
-        void vaticanNewsApiHandler(req, res);
-      });
+      register(server.middlewares, "/api/palavra-do-dia", vaticanNewsApiHandler);
+      register(server.middlewares, "/api/tts", ttsApiHandler);
     }
   };
 }

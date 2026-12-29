@@ -29,18 +29,43 @@ const isPrayer = computed(
     props.section.slug === "missionary_intention"
 );
 
+const allChunks = computed(() => buildSpeechChunks(props.entry));
+
+const isOfficialForSection = computed(
+  () =>
+    Boolean(
+      currentChunk.value?.official &&
+        currentChunk.value.covers?.includes(props.section.slug)
+    )
+);
+
 const isThisSectionPlaying = computed(
   () =>
     active.value &&
     playing.value &&
-    currentChunk.value?.sectionSlug === props.section.slug
+    (currentChunk.value?.sectionSlug === props.section.slug ||
+      isOfficialForSection.value)
 );
 
-const sectionChunks = computed(() =>
-  buildSpeechChunks(props.entry).filter(
+const sectionChunks = computed(() => {
+  const direct = allChunks.value.filter(
     (chunk) => chunk.sectionSlug === props.section.slug
-  )
-);
+  );
+  if (direct.length) return direct;
+  const official = allChunks.value.find(
+    (chunk) =>
+      Boolean(chunk.official && chunk.covers?.includes(props.section.slug))
+  );
+  if (!official) return [];
+  return [
+    {
+      ...official,
+      fallback: official.fallback?.filter(
+        (chunk) => chunk.sectionSlug === props.section.slug
+      )
+    }
+  ];
+});
 
 function toggleSectionAudio() {
   if (isThisSectionPlaying.value) {

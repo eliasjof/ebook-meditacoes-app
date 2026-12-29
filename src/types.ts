@@ -39,6 +39,8 @@ export interface Meditation {
   words: number;
   sections: MeditationSection[];
   source?: MeditationSource;
+  /** Official audio URL (e.g., Vatican News podcast for the daily Word). */
+  audioUrl?: string;
 }
 
 export interface WeekInfo {
@@ -132,4 +134,16 @@ export interface SpeechChunk {
   hasRecording?: boolean;
   /** Recorded audio folder to use, when it differs from the active entry id. */
   audioDayId?: string;
+  /** Direct remote audio URL, used by official daily audio (Vatican News). */
+  audioUrl?: string;
+  /** Text synthesized on demand (Edge TTS) when no recorded file exists. */
+  ttsText?: string;
+  /** Text shown in the player while a different text is spoken/served. */
+  displayText?: string;
+  /** True for the single official daily audio track (Vatican News). */
+  official?: boolean;
+  /** Section slugs covered by this official audio track. */
+  covers?: string[];
+  /** Chunks played in place of this one when its audio cannot be loaded. */
+  fallback?: SpeechChunk[];
 }

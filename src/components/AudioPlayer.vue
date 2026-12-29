@@ -35,6 +35,7 @@ const {
   positionLabel,
   error,
   usingAudio,
+  isOfficialAudio,
   currentTime,
   duration,
   pauseSpeech,
@@ -61,6 +62,12 @@ const recordedHint = computed(() =>
 const listenHint = computed(() =>
   tComputed(isExternal.value ? "audio.daily_hint" : "audio.hint").value
 );
+const voiceLabel = computed(() => {
+  if (!usingAudio.value) return voiceName.value;
+  return isOfficialAudio.value
+    ? tComputed("audio.official_narration").value
+    : tComputed("audio.recorded_narration").value;
+});
 const displayText = computed(
   () => currentText.value || tComputed("audio.tap_to_listen").value
 );
@@ -203,7 +210,7 @@ onBeforeUnmount(() => {
                 <p class="speech-sheet__eyebrow">{{ tComputed("audio.listening_mode") }}</p>
                 <span class="speech-sheet__voice">
                   <Volume2 :size="12" />
-                  {{ usingAudio ? tComputed("audio.recorded_narration") : voiceName }}
+                  {{ voiceLabel }}
                 </span>
               </div>
               <button

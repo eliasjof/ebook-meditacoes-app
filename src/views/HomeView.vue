@@ -28,6 +28,7 @@ import {
   isToday,
   isUnlocked,
   resolvedTheme,
+  seasonIsOver,
   state,
   streak,
   todayEntries,
@@ -162,7 +163,7 @@ function openEntry(item: Meditation) {
     </section>
 
     <template v-if="entry">
-      <AdventWreath class="mt-24" />
+      <AdventWreath v-if="!seasonIsOver" class="mt-24" />
 
       <section v-if="todayWord?.text" class="word-card card mt-24" aria-labelledby="word-title">
       <header class="word-card__head">

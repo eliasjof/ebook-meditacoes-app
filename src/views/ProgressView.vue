@@ -34,6 +34,7 @@ import {
   listenedCount,
   longestStreak,
   readCount,
+  seasonIsOver,
   state,
   streak,
   totalMeditations,
@@ -161,7 +162,7 @@ function isSecondChristmas(entry: Meditation): boolean {
       </div>
     </section>
 
-    <AdventWreath class="mt-24" />
+    <AdventWreath v-if="!seasonIsOver" class="mt-24" />
 
     <section class="calendar-card card mt-24">
       <div class="section-head">
