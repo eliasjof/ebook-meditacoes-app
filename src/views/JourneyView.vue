@@ -17,21 +17,24 @@ import {
   currentWeek,
   getWeekProgress,
   state,
+  totalMeditations,
   updateSettings
 } from "../composables/useAppState";
 import { getMeditationsByWeek, getWeeksList } from "../data";
 import { formatShortDate } from "../utils/date";
-import { useI18n } from "../composables/useI18n";
+import { useI18n, weekLabel } from "../composables/useI18n";
 
 const { tComputed, t } = useI18n();
 
 const weeks = computed(() => {
   const weekDays = getMeditationsByWeek();
   const weekInfos = getWeeksList();
-  return weekInfos.map((weekInfo) => {
-    const days = weekDays.find((w) => w.number === weekInfo.number)?.days ?? [];
-    return { ...weekInfo, days };
-  });
+  return weekInfos
+    .map((weekInfo) => {
+      const days = weekDays.find((w) => w.number === weekInfo.number)?.days ?? [];
+      return { ...weekInfo, days };
+    })
+    .filter((week) => week.days.length > 0);
 });
 const completedWeeks = computed(
   () => weeks.value.filter((week) => getWeekProgress(week.number).complete).length
@@ -67,15 +70,15 @@ function toggleFreeMode() {
         :stroke="5"
         :label="tComputed('journey.progress_path')"
       >
-        <strong>{{ completedCount }}<small>/30</small></strong>
+        <strong>{{ completedCount }}<small>/{{ totalMeditations }}</small></strong>
       </ProgressRing>
       <div class="journey-progress__body">
         <p class="eyebrow">{{ tComputed("journey.journey") }}</p>
         <strong class="journey-progress__title">
-          {{ completedCount }} {{ t("common.out_of") }} 30 {{ tComputed("profile.meetings") }}
+          {{ completedCount }} {{ t("common.out_of") }} {{ totalMeditations }} {{ tComputed("profile.meetings") }}
         </strong>
         <span>
-          {{ completedWeeks }} {{ t("common.out_of") }} 5 {{ t("journey.week_lower") }} {{ tComputed("journey.weeks_completed") }} · {{ completionPercent }}%
+          {{ completedWeeks }} {{ t("common.out_of") }} {{ weeks.length }} {{ t("journey.week_lower") }} {{ tComputed("journey.weeks_completed") }} · {{ completionPercent }}%
         </span>
         <div class="journey-progress__track">
           <span :style="{ width: `${completionPercent}%` }" />
@@ -138,11 +141,9 @@ function toggleFreeMode() {
           </span>
         </div>
         <div class="week-head__body">
-          <p class="eyebrow">
-            {{ week.number === 5 ? tComputed("journey.christmas") : `${t("journey.week")} ${week.number}` }}
-          </p>
+          <p class="eyebrow">{{ weekLabel(week) }}</p>
           <h2 class="display week-head__title">{{ week.title }}</h2>
-          <p class="week-head__sub">{{ week.titlePt }}</p>
+          <p v-if="week.titlePt !== week.title" class="week-head__sub">{{ week.titlePt }}</p>
           <p class="week-head__dates">
             <CalendarDays :size="13" />
             {{ weekDates(week.number) }}

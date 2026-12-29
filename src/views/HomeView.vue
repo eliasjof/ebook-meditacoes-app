@@ -32,6 +32,7 @@ import {
   streak,
   todayEntries,
   todayWord,
+  totalMeditations,
   totalMinutes,
   updateSettings
 } from "../composables/useAppState";
@@ -55,6 +56,12 @@ const isDark = computed(() => resolvedTheme.value === "dark");
 
 const featuredIndex = computed(() =>
   getMeditations().findIndex((item) => item.id === entry.value.id)
+);
+
+const entryContext = computed(() =>
+  entry.value.source
+    ? entry.value.source.label
+    : `${t("journey.week")} ${entry.value.week}`
 );
 
 const upcoming = computed(() => {
@@ -186,13 +193,15 @@ function openEntry(item: Meditation) {
         </div>
         <div class="today-card__content">
           <p class="today-card__date">
-            {{ entry.weekday }}, {{ formatShortDate(entry.date) }} · {{ t("journey.week") }}
-            {{ entry.week }}
+            {{ entry.weekday }}, {{ formatShortDate(entry.date) }} · {{ entryContext }}
           </p>
           <h2 id="today-title" class="display today-card__title">
             {{ entry.title }}
           </h2>
           <p class="today-card__gospel">{{ entry.gospelRef }}</p>
+          <p v-if="entry.source" class="today-card__source">
+            {{ t("source.attribution") }} {{ entry.source.name }}
+          </p>
         </div>
       </div>
 
@@ -205,7 +214,7 @@ function openEntry(item: Meditation) {
             :label="tComputed('journey.progress_path')"
           >
             <Check v-if="completed" :size="21" />
-            <strong v-else>{{ completedCount }}<small>/30</small></strong>
+            <strong v-else>{{ completedCount }}<small>/{{ totalMeditations }}</small></strong>
           </ProgressRing>
           <div class="today-card__progress-text">
             <strong>{{ completed ? tComputed("meditation.completed") : tComputed("journey.journey") }}</strong>
@@ -213,7 +222,7 @@ function openEntry(item: Meditation) {
               {{ tComputed("meditation.already_prayed") }}
             </span>
             <span v-else>
-              {{ completedCount }} {{ t("common.out_of") }} 30 {{ t("profile.meetings") }} · {{ completionPercent }}%
+              {{ completedCount }} {{ t("common.out_of") }} {{ totalMeditations }} {{ t("profile.meetings") }} · {{ completionPercent }}%
             </span>
           </div>
         </div>
@@ -250,7 +259,7 @@ function openEntry(item: Meditation) {
     <section class="stats" :aria-label="tComputed('journey.summary').value">
       <div class="stat card">
         <span class="stat__icon stat__icon--gold"><BookOpen :size="17" /></span>
-        <strong>{{ completedCount }}<small>/30</small></strong>
+        <strong>{{ completedCount }}<small>/{{ totalMeditations }}</small></strong>
         <span>{{ tComputed("profile.meetings") }}</span>
       </div>
       <div class="stat card">
@@ -543,6 +552,15 @@ function openEntry(item: Meditation) {
   font-family: var(--font-body);
   font-size: 0.8rem;
   font-style: italic;
+}
+
+.today-card__source {
+  margin-top: 6px;
+  color: rgba(240, 217, 164, 0.82);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .today-card__foot {

@@ -1,10 +1,28 @@
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 import vue from "@vitejs/plugin-vue";
 import { VitePWA } from "vite-plugin-pwa";
+import { vaticanNewsApiHandler } from "./server/vaticanNews.mjs";
+
+function vaticanNewsDevApi(): Plugin {
+  return {
+    name: "vatican-news-dev-api",
+    configureServer(server) {
+      server.middlewares.use("/api/palavra-do-dia", (req, res) => {
+        void vaticanNewsApiHandler(req, res);
+      });
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use("/api/palavra-do-dia", (req, res) => {
+        void vaticanNewsApiHandler(req, res);
+      });
+    }
+  };
+}
 
 export default defineConfig({
   base: "/",
   plugins: [
+    vaticanNewsDevApi(),
     vue(),
     VitePWA({
       registerType: "autoUpdate",
@@ -19,7 +37,7 @@ export default defineConfig({
         name: "CMV Meditações",
         short_name: "CMV Meditações",
         description:
-          "Meditações diárias do Advento e do Natal 2026, com leitura, áudio e progresso. Um aplicativo católico de oração da Comunidade Missionária de Villaregia.",
+          "Meditações diárias do Advento e do Natal 2026 e a Palavra do dia do Vatican News, com leitura, áudio, diário e progresso. Um aplicativo católico de oração da Comunidade Missionária de Villaregia.",
         lang: "pt-BR",
         dir: "ltr",
         start_url: "/",
@@ -58,7 +76,7 @@ export default defineConfig({
             icons: [{ src: "icons/icon-192.png", sizes: "192x192" }]
           },
           {
-            name: "O caminho do Advento",
+            name: "O caminho de oração",
             short_name: "Caminho",
             url: "/caminho",
             icons: [{ src: "icons/icon-192.png", sizes: "192x192" }]

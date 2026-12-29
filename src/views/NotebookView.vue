@@ -25,9 +25,9 @@ import {
   todayEntries,
   type JournalItem
 } from "../composables/useAppState";
-import { getMeditations, getWeek } from "../data";
+import { getMeditations, getWeeksList } from "../data";
 import { formatWeekdayDate } from "../utils/date";
-import { useI18n } from "../composables/useI18n";
+import { useI18n, weekLabel } from "../composables/useI18n";
 import { showToast } from "../composables/useToast";
 
 const router = useRouter();
@@ -37,7 +37,7 @@ const search = ref("");
 const searchTerm = computed(() => search.value.trim().toLowerCase());
 const hasSearch = computed(() => searchTerm.value.length > 0);
 
-const total = computed(() => getMeditations().length || 30);
+const total = computed(() => getMeditations().length);
 const percent = computed(() =>
   total.value ? Math.round((journalCount.value / total.value) * 100) : 0
 );
@@ -72,11 +72,13 @@ const filtered = computed<JournalItem[]>(() => {
 });
 
 const weeks = computed(() =>
-  [1, 2, 3, 4, 5]
-    .map((number) => ({
-      number,
-      info: getWeek(number),
-      items: filtered.value.filter((item) => item.meditation.week === number)
+  getWeeksList()
+    .map((info) => ({
+      number: info.number,
+      info,
+      items: filtered.value.filter(
+        (item) => item.meditation.week === info.number
+      )
     }))
     .filter((week) => week.items.length > 0)
 );
@@ -217,11 +219,7 @@ function removeEntry(id: string) {
         <header class="notebook-week__head">
           <div>
             <p class="eyebrow">
-              {{
-                week.number === 5
-                  ? t("journey.christmas")
-                  : `${t("journey.week")} ${week.number}`
-              }}
+              {{ weekLabel(week.info) }}
             </p>
             <h2 :id="`notebook-week-${week.number}`" class="section-title">
               {{ week.info.title }}

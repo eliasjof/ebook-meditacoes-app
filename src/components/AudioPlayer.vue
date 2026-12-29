@@ -50,8 +50,17 @@ const {
 const sheetOpen = ref(false);
 const closeButton = ref<HTMLButtonElement | null>(null);
 const week = computed(() => getWeek(props.entry.week));
+const isExternal = computed(
+  () => Boolean(props.entry.source && props.entry.source.id !== "cmv")
+);
 
 const progressPercent = computed(() => Math.round(progress.value * 100));
+const recordedHint = computed(() =>
+  tComputed(isExternal.value ? "audio.daily_recorded_hint" : "audio.recorded_hint").value
+);
+const listenHint = computed(() =>
+  tComputed(isExternal.value ? "audio.daily_hint" : "audio.hint").value
+);
 const displayText = computed(
   () => currentText.value || tComputed("audio.tap_to_listen").value
 );
@@ -278,7 +287,7 @@ onBeforeUnmount(() => {
             </div>
 
             <p class="speech-sheet__recorded">
-              {{ tComputed("audio.recorded_hint") }}
+              {{ recordedHint }}
             </p>
 
             <div class="speech-sheet__rates" :aria-label="t('audio.speed')">
@@ -294,7 +303,7 @@ onBeforeUnmount(() => {
             </div>
 
             <p class="speech-sheet__hint">
-              {{ tComputed("audio.hint") }}
+              {{ listenHint }}
             </p>
           </div>
         </div>

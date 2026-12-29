@@ -47,36 +47,50 @@ if (pauseAudioEl) {
   pauseAudioEl.load();
 }
 
+let pauseResolve: (() => void) | null = null;
+
+function resolvePauseAudio(): void {
+  const resolve = pauseResolve;
+  pauseResolve = null;
+  resolve?.();
+}
+
 function playPauseAudio(): Promise<void> {
   return new Promise((resolve) => {
     if (!pauseAudioEl) {
       resolve();
       return;
     }
+    resolvePauseAudio();
+    pauseResolve = resolve;
     pauseAudioEl.volume = 0.6;
     pauseAudioEl.currentTime = 0;
     const promise = pauseAudioEl.play();
     if (promise) {
       promise.catch(() => {
         // Ignore play errors (e.g., user interaction required)
-        resolve();
+        if (pauseResolve === resolve) {
+          pauseAudioEl.onended = null;
+          resolvePauseAudio();
+        }
       });
     }
     pauseAudioEl.onended = () => {
       pauseAudioEl.onended = null;
-      resolve();
+      if (pauseResolve === resolve) resolvePauseAudio();
     };
     // Safety timeout in case onended doesn't fire
     setTimeout(() => {
-      if (pauseAudioEl) {
+      if (pauseResolve === resolve) {
         pauseAudioEl.onended = null;
-        resolve();
+        resolvePauseAudio();
       }
     }, 10000);
   });
 }
 
 let generation = 0;
+let pendingResumeChunk: number | null = null;
 let finishCallback: (() => void) | null = null;
 let voicesLoaded = false;
 
@@ -210,23 +224,33 @@ const SPEAKABLE_TEXT = /[\p{L}\p{N}]/u;
 
 export function buildSpeechChunks(entry: Meditation): SpeechChunk[] {
   const result: SpeechChunk[] = [];
+  const isExternal = Boolean(entry.source && entry.source.id !== "cmv");
   result.push({
     id: "opening",
     sectionSlug: "abertura",
     sectionTitle: translate("audio.opening"),
     sectionLabel: translate("audio.opening"),
     text: `${entry.title}. ${entry.gospelRef}.`,
-    kind: "heading"
+    kind: "heading",
+    hasRecording: !isExternal
   });
 
   for (const section of entry.sections) {
+    // External daily meditations have no recorded narration for their own
+    // sections (the device voice reads them), but the preparation and closing
+    // prayers reuse the recordings of the donor day.
+    const sectionHasRecording = !isExternal || Boolean(section.audioDayId);
+    const audioDayId = section.audioDayId;
+
     result.push({
       id: `section-${section.slug}-heading`,
       sectionSlug: section.slug,
       sectionTitle: section.title,
       sectionLabel: section.label,
       text: section.title,
-      kind: "heading"
+      kind: "heading",
+      hasRecording: sectionHasRecording,
+      audioDayId
     });
 
     section.paragraphs.forEach((paragraph, paragraphIndex) => {
@@ -240,7 +264,9 @@ export function buildSpeechChunks(entry: Meditation): SpeechChunk[] {
           sectionTitle: section.title,
           sectionLabel: section.label,
           text: piece,
-          kind: paragraph.kind === "quote" ? "quote" : "body"
+          kind: paragraph.kind === "quote" ? "quote" : "body",
+          hasRecording: sectionHasRecording,
+          audioDayId
         });
       });
     });
@@ -254,7 +280,9 @@ export function buildSpeechChunks(entry: Meditation): SpeechChunk[] {
           sectionTitle: section.title,
           sectionLabel: section.label,
           text: piece,
-          kind: "list"
+          kind: "list",
+          hasRecording: sectionHasRecording,
+          audioDayId
         });
       });
     });
@@ -301,8 +329,9 @@ function finish(): void {
 function resolveAudioUrl(chunk: SpeechChunk): string {
   const lang = state.settings.language;
   const base = (import.meta.env.BASE_URL || "/").replace(/\/?$/, "/");
-  if (activeDayId.value) {
-    return `${base}audio/${lang}/${activeDayId.value}/${chunk.id}.mp3`;
+  const dayId = chunk.audioDayId || activeDayId.value;
+  if (dayId) {
+    return `${base}audio/${lang}/${dayId}/${chunk.id}.mp3`;
   }
   return `${base}audio/${lang}/${chunk.id}.mp3`;
 }
@@ -321,16 +350,19 @@ function detachAudio(): void {
 
 function cancel(): void {
   generation += 1;
+  pendingResumeChunk = null;
   detachAudio();
   stopPauseAudio();
   if (synthSupported) window.speechSynthesis.cancel();
 }
 
 function stopPauseAudio(): void {
-  if (!pauseAudioEl) return;
-  pauseAudioEl.onended = null;
-  pauseAudioEl.pause();
-  pauseAudioEl.currentTime = 0;
+  if (pauseAudioEl) {
+    pauseAudioEl.onended = null;
+    pauseAudioEl.pause();
+    pauseAudioEl.currentTime = 0;
+  }
+  resolvePauseAudio();
 }
 
 function speakChunk(chunk: SpeechChunk, position: number, sequence: number): void {
@@ -367,7 +399,12 @@ function speakChunk(chunk: SpeechChunk, position: number, sequence: number): voi
       // Add pause audio between sections when playing all
       if (nextChunk.sectionSlug !== chunk.sectionSlug) {
         await playPauseAudio();
-        if (sequence === generation) playChunk(next, sequence);
+        if (sequence !== generation) return;
+        if (paused.value) {
+          pendingResumeChunk = next;
+          return;
+        }
+        playChunk(next, sequence);
       } else {
         playChunk(next, sequence);
       }
@@ -430,7 +467,12 @@ function playAudioChunk(
       // Add pause audio between sections when playing all
       if (nextChunk.sectionSlug !== chunk.sectionSlug) {
         await playPauseAudio();
-        if (sequence === generation) playChunk(next, sequence);
+        if (sequence !== generation) return;
+        if (paused.value) {
+          pendingResumeChunk = next;
+          return;
+        }
+        playChunk(next, sequence);
       } else {
         playChunk(next, sequence);
       }
@@ -461,7 +503,7 @@ function playChunk(position: number, sequence: number): void {
   }
 
   index.value = position;
-  if (audioEl) {
+  if (audioEl && chunk.hasRecording !== false) {
     playAudioChunk(chunk, position, sequence);
   } else {
     speakChunk(chunk, position, sequence);
@@ -514,6 +556,14 @@ export function pauseSpeech(): void {
 
 export function resumeSpeech(): void {
   if (!active.value || !paused.value) return;
+  if (pendingResumeChunk !== null) {
+    const target = pendingResumeChunk;
+    pendingResumeChunk = null;
+    playing.value = true;
+    paused.value = false;
+    playChunk(target, generation);
+    return;
+  }
   if (usingAudio.value && audioEl) {
     const promise = audioEl.play();
     if (promise) promise.catch(() => undefined);

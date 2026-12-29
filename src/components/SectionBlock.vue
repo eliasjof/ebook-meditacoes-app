@@ -15,8 +15,12 @@ const { t } = useI18n();
 const { active, playing, currentChunk, startSpeech, stopSpeech, buildSpeechChunks } =
   useSpeech();
 
-const isGospel = computed(() => props.section.slug === "gospel");
-const isMeditation = computed(() => props.section.slug === "meditation");
+const isGospel = computed(
+  () => props.section.slug === "gospel" || props.section.slug.startsWith("gospel-")
+);
+const isMeditation = computed(
+  () => props.section.slug === "meditation" || props.section.slug === "commentary"
+);
 const isProposal = computed(() => props.section.slug === "resolution");
 const isPrayer = computed(
   () =>

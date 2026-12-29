@@ -1,10 +1,16 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { weekProgress, completedCount, currentWeek } from "../composables/useAppState";
+import {
+  weekProgress,
+  completedCount,
+  completionPercent,
+  currentWeek,
+  totalMeditations
+} from "../composables/useAppState";
 import { getWeeksList } from "../data";
 import { useI18n } from "../composables/useI18n";
 
-const { tComputed } = useI18n();
+const { t, tComputed } = useI18n();
 
 const candleColors = {
   1: { 
@@ -71,7 +77,7 @@ const roman = ["I", "II", "III", "IV"];
         <h2 id="wreath-title" class="section-title">{{ tComputed("wreath.title") }}</h2>
       </div>
       <RouterLink to="/progresso" class="chip chip--gold">
-        {{ completedCount }}/30
+        {{ completedCount }}/{{ totalMeditations }}
       </RouterLink>
     </div>
 
@@ -99,10 +105,11 @@ const roman = ["I", "II", "III", "IV"];
 
     <div class="wreath-card__foot">
       <div class="wreath-card__track">
-        <span :style="{ width: `${Math.round((completedCount / 30) * 100)}%` }" />
+        <span :style="{ width: `${completionPercent}%` }" />
       </div>
       <p class="small muted">
-        <strong>{{ completedCount }}</strong> {{ tComputed("wreath.completed_of") }}
+        <strong>{{ completedCount }}</strong> {{ t("common.out_of") }} {{ totalMeditations }}
+        {{ tComputed("wreath.completed_of") }}
       </p>
     </div>
   </section>

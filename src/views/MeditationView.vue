@@ -9,6 +9,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
+  ExternalLink,
   Focus,
   Headphones,
   Home,
@@ -82,6 +83,16 @@ const entry = computed<Meditation | undefined>(() =>
   getMeditation(String(route.params.id))
 );
 const week = computed(() => (entry.value ? getWeek(entry.value.week) : null));
+const isExternal = computed(
+  () => Boolean(entry.value?.source && entry.value.source.id !== "cmv")
+);
+const entryContext = computed(() => {
+  if (!entry.value) return "";
+  return entry.value.source
+    ? entry.value.source.label
+    : `${t("journey.week")} ${entry.value.week}`;
+});
+const longTitle = computed(() => (entry.value?.title.length ?? 0) > 42);
 const locked = computed(
   () => Boolean(entry.value) && !isUnlocked(entry.value as Meditation)
 );
@@ -499,16 +510,27 @@ onBeforeUnmount(() => {
         <div class="reading-hero__chips">
           <span class="chip chip--glass">
             <Sparkles :size="11" />
-            {{ t("journey.week") }} {{ entry.week }}
+            {{ entryContext }}
+          </span>
+          <span v-if="entry.source" class="chip chip--glass">
+            {{ entry.source.name }}
           </span>
           <span class="chip chip--glass">{{ entry.weekday }}</span>
           <span class="chip chip--glass">{{ formatShortDate(entry.date) }}</span>
         </div>
-        <h1 class="display reading-hero__title">{{ entry.title }}</h1>
+        <h1
+          class="display reading-hero__title"
+          :class="{ 'is-long': longTitle }"
+        >
+          {{ entry.title }}
+        </h1>
         <p class="reading-hero__gospel">{{ entry.gospelRef }}</p>
         <div class="reading-hero__meta">
           <span><Clock :size="13" /> {{ entry.minutes }} min</span>
-          <span><BookOpen :size="13" /> {{ entry.sections.length }} {{ t("common.steps") }}</span>
+          <span>
+            <BookOpen :size="13" /> {{ entry.sections.length }}
+            {{ isExternal ? t("common.sections") : t("common.steps") }}
+          </span>
           <span><Headphones :size="13" /> {{ t("common.audio") }}</span>
         </div>
         <button type="button" class="reading-hero__listen" @click="listen">
@@ -579,6 +601,31 @@ onBeforeUnmount(() => {
           {{ isFullSpeech ? (playing ? t("common.pause") : t("common.continue")) : t("today.listen") }}
         </button>
       </div>
+
+      <section
+        v-if="entry.source"
+        class="source-banner card"
+        aria-labelledby="meditation-source-title"
+      >
+        <span class="source-banner__icon"><BookOpen :size="18" /></span>
+        <div class="source-banner__body">
+          <p class="eyebrow">{{ tComputed("source.eyebrow") }}</p>
+          <strong id="meditation-source-title">
+            {{ t("source.attribution") }} {{ entry.source.name }}
+          </strong>
+          <span>{{ entry.source.label }}</span>
+          <p>{{ tComputed("source.daily_note") }}</p>
+        </div>
+        <a
+          :href="entry.source.url"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="source-banner__link"
+        >
+          {{ tComputed("source.open") }}
+          <ExternalLink :size="13" />
+        </a>
+      </section>
 
       <SectionBlock
         v-for="section in entry.sections"
@@ -756,7 +803,19 @@ onBeforeUnmount(() => {
 
       <footer class="reading-footer">
         <LogoMark :size="30" muted />
-        <p>
+        <p v-if="entry.source">
+          {{ tComputed("meditation.footer_daily") }}
+          <a
+            :href="entry.source.url"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="reading-footer__link"
+          >
+            {{ entry.source.name }}
+            <ExternalLink :size="11" />
+          </a>
+        </p>
+        <p v-else>
           {{ tComputed("meditation.footer") }}
         </p>
       </footer>
@@ -1009,6 +1068,12 @@ onBeforeUnmount(() => {
   font-size: clamp(2rem, 9vw, 3rem);
   line-height: 0.98;
   text-wrap: balance;
+}
+
+.reading-hero__title.is-long {
+  max-width: 24ch;
+  font-size: clamp(1.45rem, 6.2vw, 2.1rem);
+  line-height: 1.06;
 }
 
 .reading-hero__gospel {
@@ -1479,6 +1544,75 @@ onBeforeUnmount(() => {
 
 .reading-footer strong {
   color: var(--text-soft);
+}
+
+.reading-footer__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--gold);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.source-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 11px;
+  margin-top: 14px;
+  padding: 14px;
+}
+
+.source-banner__icon {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  place-items: center;
+  border-radius: 12px;
+  background: var(--gold-soft);
+  color: var(--gold);
+}
+
+.source-banner__body {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.source-banner__body strong {
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+
+.source-banner__body > span {
+  color: var(--gold);
+  font-size: 0.66rem;
+  font-weight: 700;
+}
+
+.source-banner__body p:last-child {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 0.64rem;
+  line-height: 1.5;
+}
+
+.source-banner__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  align-self: center;
+  color: var(--gold);
+  font-size: 0.66rem;
+  font-weight: 800;
+  white-space: nowrap;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .is-focus .reading-hero,

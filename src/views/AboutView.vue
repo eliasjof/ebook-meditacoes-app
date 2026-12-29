@@ -13,10 +13,24 @@ import {
 } from "lucide-vue-next";
 import LogoMark from "../components/LogoMark.vue";
 import { getSourceInfo } from "../data";
+import { getUILanguage } from "../composables/language";
 import { useI18n } from "../composables/useI18n";
 
 const sourceInfo = computed(() => getSourceInfo());
 const { tComputed, t } = useI18n();
+
+const dailySource = computed(() => {
+  const lang = getUILanguage();
+  return {
+    title: tComputed("journey.daily_label").value,
+    subtitle: tComputed("source.daily_note").value,
+    publisher: "Vatican News",
+    url:
+      lang === "it"
+        ? "https://www.vaticannews.va/it/vangelo-del-giorno-e-parola-del-giorno.html"
+        : "https://www.vaticannews.va/pt/palavra-do-dia.html"
+  };
+});
 
 const features = computed(() => [
   {
@@ -89,6 +103,36 @@ function goBack() {
           class="source-card__link"
         >
           {{ sourceInfo.website.replace("https://", "") }}
+          <ExternalLink :size="13" />
+        </a>
+      </div>
+    </section>
+
+    <section class="source-card card mt-24" aria-labelledby="daily-source-title">
+      <div class="source-card__cover">
+        <img
+          src="/images/christmas.webp"
+          :alt="t('journey.christmas')"
+          width="360"
+          height="480"
+          decoding="async"
+        />
+      </div>
+      <div class="source-card__body">
+        <p class="eyebrow">{{ tComputed("source.eyebrow") }}</p>
+        <h2 id="daily-source-title" class="display">{{ dailySource.title }}</h2>
+        <p class="source-card__subtitle">{{ dailySource.subtitle }}</p>
+        <p class="source-card__publisher">
+          <Sparkles :size="13" />
+          {{ dailySource.publisher }}
+        </p>
+        <a
+          :href="dailySource.url"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="source-card__link"
+        >
+          {{ dailySource.url.replace("https://", "") }}
           <ExternalLink :size="13" />
         </a>
       </div>

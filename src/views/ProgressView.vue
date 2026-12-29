@@ -36,13 +36,14 @@ import {
   readCount,
   state,
   streak,
+  totalMeditations,
   totalMinutes,
   unlockedBadges
 } from "../composables/useAppState";
-import { getMeditationsByWeek, getWeeksList } from "../data";
+import { getMeditationsByWeek } from "../data";
 import { formatShortDate } from "../utils/date";
 import { showToast } from "../composables/useToast";
-import { useI18n } from "../composables/useI18n";
+import { useI18n, weekLabel } from "../composables/useI18n";
 import type { Meditation } from "../types";
 
 const router = useRouter();
@@ -63,7 +64,9 @@ const iconMap: Record<string, Component> = {
   Crown
 };
 
-const weeks = computed(() => getMeditationsByWeek());
+const weeks = computed(() =>
+  getMeditationsByWeek().filter((week) => week.days.length > 0)
+);
 const recent = computed(() =>
   [...completedEntries.value]
     .sort(
@@ -114,17 +117,17 @@ function isSecondChristmas(entry: Meditation): boolean {
         >
           <div class="progress-hero__center">
             <strong>{{ completionPercent }}<small>%</small></strong>
-            <span>{{ completedCount }}/30</span>
+            <span>{{ completedCount }}/{{ totalMeditations }}</span>
           </div>
         </ProgressRing>
       </div>
       <div class="progress-hero__body">
         <p class="eyebrow">{{ tComputed("progress.journey_walked") }}</p>
         <h2 class="display">
-          {{ completedCount === 30 ? tComputed("progress.path_completed") : tComputed("progress.step_by_step") }}
+          {{ completedCount === totalMeditations ? tComputed("progress.path_completed") : tComputed("progress.step_by_step") }}
         </h2>
         <p>
-          {{ completedCount }} {{ t("common.out_of") }} 30 {{ tComputed("profile.meetings") }} {{ tComputed("common.completed") }}.
+          {{ completedCount }} {{ t("common.out_of") }} {{ totalMeditations }} {{ tComputed("profile.meetings") }} {{ tComputed("common.completed") }}.
           {{ completedCount === 0 ? tComputed("progress.first_step_today") : tComputed("progress.continue_confidence") }}
         </p>
         <div class="progress-hero__chips">
@@ -166,15 +169,13 @@ function isSecondChristmas(entry: Meditation): boolean {
           <p class="eyebrow">{{ tComputed("progress.thirty_meetings") }}</p>
           <h2 class="section-title">{{ tComputed("progress.advent_calendar") }}</h2>
         </div>
-        <span class="chip">{{ completedCount }}/30</span>
+        <span class="chip">{{ completedCount }}/{{ totalMeditations }}</span>
       </div>
 
       <div class="calendar-weeks">
         <div v-for="week in weeks" :key="week.number" class="calendar-week">
           <div class="calendar-week__head">
-            <span>
-              {{ week.number === 5 ? tComputed("journey.christmas") : `${t("journey.week")} ${week.number}` }}
-            </span>
+            <span>{{ weekLabel(week) }} · {{ week.title }}</span>
             <span class="calendar-week__bar">
               <i
                 :style="{ width: `${getWeekProgress(week.number).percent}%` }"
@@ -282,7 +283,7 @@ function isSecondChristmas(entry: Meditation): boolean {
               {{ completionMode(entry.id) === "listen" ? tComputed("common.listening") : tComputed("common.reading") }}
             </span>
           </span>
-          <span class="recent-row__week">S{{ entry.week }}</span>
+          <span class="recent-row__week">{{ entry.source ? "VN" : `S${entry.week}` }}</span>
         </button>
       </div>
     </section>

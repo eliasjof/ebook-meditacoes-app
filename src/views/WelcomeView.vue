@@ -3,7 +3,11 @@ import { ref, computed } from "vue";
 import { useRouter } from "vue-router";
 import { ArrowRight, BookOpen, Headphones, Sparkles, Globe } from "lucide-vue-next";
 import LogoMark from "../components/LogoMark.vue";
-import { setProfile, setLanguage } from "../composables/useAppState";
+import {
+  setProfile,
+  setLanguage,
+  totalMeditations
+} from "../composables/useAppState";
 import { useI18n } from "../composables/useI18n";
 
 const router = useRouter();
@@ -51,7 +55,10 @@ async function start(withName = true) {
 
       <section class="welcome__card">
         <div class="welcome__features">
-          <span><BookOpen :size="15" /> {{ tComputed("welcome.features_meetings") }}</span>
+          <span>
+            <BookOpen :size="15" />
+            {{ totalMeditations || 30 }} {{ tComputed("welcome.features_meetings") }}
+          </span>
           <span><Headphones :size="15" /> {{ tComputed("welcome.features_audio") }}</span>
           <span><Sparkles :size="15" /> {{ tComputed("welcome.features_progress") }}</span>
         </div>

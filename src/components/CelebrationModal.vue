@@ -19,6 +19,7 @@ import {
   X
 } from "lucide-vue-next";
 import type { BadgeDefinition, Meditation } from "../types";
+import { totalMeditations } from "../composables/useAppState";
 import { useI18n } from "../composables/useI18n";
 
 const { tComputed, t } = useI18n();
@@ -158,7 +159,7 @@ onBeforeUnmount(() => {
               <span>{{ streak === 1 ? tComputed("celebration.streak_day") : tComputed("celebration.streak_days") }}</span>
             </div>
             <div>
-              <strong>{{ completedCount }}<small>/30</small></strong>
+              <strong>{{ completedCount }}<small>/{{ totalMeditations }}</small></strong>
               <span>{{ tComputed("celebration.meetings") }}</span>
             </div>
             <div>

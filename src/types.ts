@@ -12,6 +12,15 @@ export interface MeditationSection {
   label: string;
   paragraphs: Paragraph[];
   list?: string[];
+  /** When set, recorded audio for this section lives under another day's folder. */
+  audioDayId?: string;
+}
+
+export interface MeditationSource {
+  id: "cmv" | "vaticannews";
+  name: string;
+  label: string;
+  url: string;
 }
 
 export interface Meditation {
@@ -23,12 +32,13 @@ export interface Meditation {
   dateLabel: string;
   title: string;
   week: number;
-  season: "advento" | "natal";
+  season: "advento" | "natal" | "tempo-comum";
   gospelRef: string;
   excerpt: string;
   minutes: number;
   words: number;
   sections: MeditationSection[];
+  source?: MeditationSource;
 }
 
 export interface WeekInfo {
@@ -39,6 +49,7 @@ export interface WeekInfo {
   artworkTitle: string;
   artist: string;
   description: string;
+  kind?: "advent" | "daily";
 }
 
 export interface SourceInfo {
@@ -117,4 +128,8 @@ export interface SpeechChunk {
   sectionLabel: string;
   text: string;
   kind: "heading" | "body" | "quote" | "list";
+  /** False for external daily content that is read with the device voice. */
+  hasRecording?: boolean;
+  /** Recorded audio folder to use, when it differs from the active entry id. */
+  audioDayId?: string;
 }

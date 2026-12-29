@@ -17,7 +17,8 @@ import {
   state
 } from "../composables/useAppState";
 import { showToast } from "../composables/useToast";
-import { useI18n } from "../composables/useI18n";
+import { useI18n, weekLabel } from "../composables/useI18n";
+import { getWeek } from "../data";
 
 const { t } = useI18n();
 
@@ -36,6 +37,9 @@ const mode = computed(() => completionMode(props.entry.id));
 const locked = computed(() => !isUnlocked(props.entry));
 const today = computed(() => isToday(props.entry));
 const wait = computed(() => daysUntil(props.entry));
+const weekText = computed(
+  () => props.entry.source?.label ?? weekLabel(getWeek(props.entry.week))
+);
 
 function open() {
   if (locked.value) {
@@ -65,7 +69,7 @@ function open() {
       <span class="list-row__title">{{ entry.title }}</span>
       <span class="list-row__meta">
         <span>{{ entry.weekday }}, {{ entry.dateLabel }}</span>
-        <span v-if="showWeek">· {{ t("journey.week") }} {{ entry.week }}</span>
+        <span v-if="showWeek">· {{ weekText }}</span>
         <span v-if="completed && mode" class="row-modes" :aria-label="t('journey.completed')">
           <BookOpen v-if="mode === 'read' || mode === 'both'" :size="12" />
           <Headphones v-if="mode === 'listen' || mode === 'both'" :size="12" />

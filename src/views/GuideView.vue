@@ -63,6 +63,10 @@ function goBack() {
       </div>
     </section>
 
+    <p class="small muted mt-16">
+      {{ tComputed("guide.daily_note") }}
+    </p>
+
     <section class="steps-section mt-24" aria-labelledby="steps-title">
       <div class="section-head">
         <div>

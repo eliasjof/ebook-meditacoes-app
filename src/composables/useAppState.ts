@@ -7,13 +7,16 @@ import {
   setLanguage as setDataLanguage,
   getMeditations,
   getMeditationsById,
+  getCoreMeditations,
   getTotalMeditations,
   getWeekDays,
   getWeeks,
   getWeek,
   getMeditation,
   getNextMeditation,
-  getPreviousMeditation
+  getPreviousMeditation,
+  DAILY_WEEK,
+  DAILY_START_DATE
 } from "../data";
 import type {
   AppState,
@@ -36,12 +39,9 @@ import {
 
 const STORAGE_KEY = "cmv-meditacoes-v1";
 
-let currentValidIds: Set<string> = new Set();
-
-function updateValidIds(): void {
-  const meditations = getMeditations();
-  currentValidIds = new Set(meditations.map((m: Meditation) => m.id));
-}
+const validMeditationIds = computed<Set<string>>(
+  () => new Set(getMeditations().map((m: Meditation) => m.id))
+);
 
 function defaultState(): AppState {
   return {
@@ -99,9 +99,7 @@ setUILanguage(state.settings.language);
 
 // Initialize data on first load
 if (typeof window !== "undefined") {
-  initializeData(state.settings.language).then(() => {
-    updateValidIds();
-  });
+  void initializeData(state.settings.language);
 }
 
 if (typeof window !== "undefined") {
@@ -123,7 +121,6 @@ if (typeof window !== "undefined") {
     async (newLang: Language) => {
       setUILanguage(newLang);
       await setDataLanguage(newLang);
-      updateValidIds();
     }
   );
 }
@@ -184,8 +181,10 @@ export const displayName = computed(
   () => state.profile.name.trim() || "Peregrino"
 );
 
+export const totalMeditations = computed(() => getTotalMeditations());
+
 export const completedIds = computed(() =>
-  Object.keys(state.progress).filter((id) => currentValidIds.has(id))
+  Object.keys(state.progress).filter((id) => validMeditationIds.value.has(id))
 );
 
 export const completedEntries = computed(() =>
@@ -193,9 +192,10 @@ export const completedEntries = computed(() =>
 );
 
 export const completedCount = computed(() => completedEntries.value.length);
-export const completionPercent = computed(() =>
-  Math.round((completedCount.value / getTotalMeditations()) * 100)
-);
+export const completionPercent = computed(() => {
+  const total = totalMeditations.value;
+  return total ? Math.round((completedCount.value / total) * 100) : 0;
+});
 
 export const readCount = computed(
   () =>
@@ -257,12 +257,12 @@ export const longestStreak = computed(() => {
 
 export const todayEntries = computed(() =>
   getMeditations().filter(
-    (meditation) => monthDay(meditation.date) === todayMonthDay.value
+    (meditation) => meditation.date === todayISO.value
   )
 );
 
 export const isToday = (meditation: Meditation): boolean =>
-  monthDay(meditation.date) === todayMonthDay.value;
+  meditation.date === todayISO.value;
 
 export const isUnlocked = (meditation: Meditation): boolean =>
   state.settings.freeMode || todayISO.value >= meditation.date;
@@ -305,7 +305,7 @@ export const nextMeditation = computed<Meditation | null>(() => {
 
 export const lastCompletedEntry = computed<Meditation | null>(() => {
   const records = Object.entries(state.progress)
-    .filter(([id]) => currentValidIds.has(id))
+    .filter(([id]) => validMeditationIds.value.has(id))
     .sort(
       (a, b) =>
         new Date(b[1].completedAt).getTime() -
@@ -454,6 +454,7 @@ export const weekProgress = computed(() =>
 
 export const currentWeek = computed(() => {
   const today = todayISO.value;
+  if (today >= DAILY_START_DATE) return DAILY_WEEK;
   if (today >= "2026-12-25") return 5;
   if (today >= "2026-12-20") return 4;
   if (today >= "2026-12-13") return 3;
@@ -610,8 +611,20 @@ export const badgeDefinitions = computed<BadgeDefinition[]>(() => [
     description: translate("badge.complete.desc"),
     icon: "Crown",
     tone: "gold",
-    progress: () => `${completedCount.value}/${getTotalMeditations()}`,
-    unlocked: () => completedCount.value >= getTotalMeditations()
+    progress: () => {
+      const core = getCoreMeditations();
+      const done = core.filter((meditation) => Boolean(state.progress[meditation.id])).length;
+      return `${done}/${core.length}`;
+    },
+    // The badge celebrates the 30-day booklet journey; daily meditations keep
+    // being added over time and must not lock this badge again.
+    unlocked: () => {
+      const core = getCoreMeditations();
+      return (
+        core.length > 0 &&
+        core.every((meditation) => Boolean(state.progress[meditation.id]))
+      );
+    }
   }
 ]);
 
@@ -955,5 +968,4 @@ export async function setLanguage(lang: Language): Promise<void> {
   state.settings.language = lang;
   setUILanguage(lang);
   await setDataLanguage(lang);
-  updateValidIds();
 }
